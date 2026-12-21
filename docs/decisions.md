@@ -55,3 +55,11 @@ than as a plain copy, so credit stays exact and later Ryoku fixes can be
 merged. The translations module comes along because the TUI uses it about
 530 times. Ryoku's compositor module (`ryoku/wm`) was left out; we replace
 its three uses with local values when we trim the installer.
+
+## 2026-12-21: A local `ryoku-wm` module instead of Ryoku's seam
+
+The TUI used only the provider names, `ConfigDir`, `GpuPinFile` and
+`CompositorPackageSource` from Ryoku's `ryoku/wm`. Those are copied
+unchanged into `installation/wm` (the same local-module pattern Ryoku uses
+for `installerplan`), so no TUI code or test changed. The module shrinks as
+the installer is cut to niri only.

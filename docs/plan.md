@@ -61,6 +61,10 @@ next without this conversation.
    local values, then the graphical bridge, the Void, NixOS, Fedora and
    "universal" paths, the CachyOS layer, offline mode, dracut, and the
    compositor picker (niri only).
+   - `ryoku/wm` replaced by `installation/wm` (2026-12-21). The TUI now
+     builds and vets in CI. Its tests still fail, for the same reason as
+     installerplan's: the code looks for Ryoku's Void and Fedora package
+     tables (`apps.go` panics without them). The Void/Fedora cut is next.
 5. Bring in Ryoku's backend tests (`tests/install-*.sh` at their repo root)
    so the dry-run matrix guards the backend too.
 6. Keep every test green after every cut.
