@@ -47,7 +47,7 @@ next without this conversation.
 
 ### Phase 1: Fork the installer
 
-1. Research: what Ryoku's installer depends on outside `installation/`
+1. Research: what Ryoku's installer depends on outside `installation/` (done, see `docs/research/ryoku-installer-deps.md`)
    (shared Go packages such as `ryokumanifest`, `system/packages`), and how
    other forks of it handled that.
 2. Import Ryoku's `installation/` with its git history, credited, GPL-3 kept.
@@ -140,4 +140,4 @@ release notes, and a public repo if wanted.
 
 - Repo stays private until phase 10 unless decided otherwise.
 - Does niri's headless test backend work outside niri's own tests (phase 4)?
-- Which Ryoku code outside `installation/` the TUI needs (phase 1, step 1).
+- How to import Ryoku's code with its history (phase 1, step 2).
