@@ -65,6 +65,9 @@ next without this conversation.
      builds and vets in CI. Its tests still fail, for the same reason as
      installerplan's: the code looks for Ryoku's Void and Fedora package
      tables (`apps.go` panics without them). The Void/Fedora cut is next.
+   - Void removed (2026-12-21). CI: TUI 201 passed, 0 failed (was 18
+     passed, then a crash). installerplan 10 passed, 6 failed; all six
+     read Fedora's tables. Fedora is next.
 5. Bring in Ryoku's backend tests (`tests/install-*.sh` at their repo root)
    so the dry-run matrix guards the backend too.
 6. Keep every test green after every cut.
