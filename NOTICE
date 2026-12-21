@@ -1,0 +1,19 @@
+untitled-os
+
+This repository combines code from several projects under different
+licences. Each folder keeps the licence of the project it came from.
+
+installation/ and ryoku/i18n/
+
+  From Ryoku (https://github.com/Ryoku-dev/ryoku) by carlos and the Ryoku
+  contributors, imported with their git history from main at commit
+  464667a9d5c856095e02a0a58a7a942e9d2aec9e (2026-12-20). Released under the
+  GNU General Public License version 3, whose text is in each folder's
+  LICENSE. Our changes to these folders are released under the same
+  licence and are recorded in this repository's history.
+
+docs/design/
+
+  Research notes and a report on Butterfly's Pond, written for this
+  project. Product names, screenshots and wallpapers shown in the report
+  belong to their owners and are quoted for study.

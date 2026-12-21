@@ -47,3 +47,11 @@ the init system (systemd, runit and others), see phase 8.
 ## 2026-12-21: Every change is researched and tested
 
 See `AGENTS.md` and `.claude/skills/os-change`.
+
+## 2026-12-21: Import Ryoku's code with its history
+
+`installation/` and `ryoku/i18n/` came in with their 523 commits rather
+than as a plain copy, so credit stays exact and later Ryoku fixes can be
+merged. The translations module comes along because the TUI uses it about
+530 times. Ryoku's compositor module (`ryoku/wm`) was left out; we replace
+its three uses with local values when we trim the installer.

@@ -50,7 +50,8 @@ next without this conversation.
 1. Research: what Ryoku's installer depends on outside `installation/` (done, see `docs/research/ryoku-installer-deps.md`)
    (shared Go packages such as `ryokumanifest`, `system/packages`), and how
    other forks of it handled that.
-2. Import Ryoku's `installation/` with its git history, credited, GPL-3 kept.
+2. Import Ryoku's `installation/` with its git history, credited, GPL-3 kept
+   (done: also `ryoku/i18n/`, see `NOTICE`).
 3. Cut what we will not ship, one area per commit: the graphical bridge, the
    Void, NixOS, Fedora and "universal" paths, the CachyOS layer, offline mode,
    dracut, the compositor picker (niri only).
@@ -140,4 +141,3 @@ release notes, and a public repo if wanted.
 
 - Repo stays private until phase 10 unless decided otherwise.
 - Does niri's headless test backend work outside niri's own tests (phase 4)?
-- How to import Ryoku's code with its history (phase 1, step 2).

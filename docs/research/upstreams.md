@@ -53,3 +53,18 @@ Where our pieces come from, and what we learned about each. Researched
 - CachyOS (kernel and tuning; Pond's tuning is CachyOS-Settings).
 - Artix (init choice), Void (runit).
 - Noctalia 5 (native C++ shell), alpheus (Rust shell, measurement method).
+
+## Our import of Ryoku
+
+- 2026-12-21: `installation/` and `ryoku/i18n/` imported from `main` at
+  `464667a9d5c856095e02a0a58a7a942e9d2aec9e`, 523 commits, authors kept.
+- Method: a bare clone of Ryoku, then
+  `git fast-export --signed-tags=strip --signed-commits=strip --tag-of-filtered-object=drop --reencode=yes refs/heads/main -- -- installation ryoku/i18n | git fast-import`
+  into an empty repo, then a merge with `--allow-unrelated-histories`.
+  (`fast-export` needs the doubled `--` before the paths.)
+- Check: `git rev-parse main:installation` and `main:ryoku/i18n` matched
+  upstream (`4713524`, `9ef293f`).
+- Syncing later: the export is deterministic, so re-running it on a newer
+  Ryoku `main` reproduces the same commit ids for the old history, and
+  merging the result brings in only the new commits.
+- On Windows the repo needs `git config core.longpaths true`.

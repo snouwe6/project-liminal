@@ -42,5 +42,8 @@ Read these first, in order:
 |---|---|
 | `docs/` | Plan, decisions, research, design |
 | `.claude/skills/` | Project skills that carry these rules into every session |
+| `installation/` | The installer, forked from Ryoku (GPL-3): `tui/` (Go), `backend/` (bash), `iso/`, `tests/` |
+| `ryoku/i18n/` | Ryoku's translation module, which the installer's TUI needs (GPL-3) |
+| `NOTICE` | Where each folder came from and its licence |
 
 More folders arrive with each phase; add each one to this map when it does.
