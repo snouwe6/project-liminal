@@ -72,6 +72,14 @@ next without this conversation.
      package-source lookup in `installation/wm`. CI fully green for the
      first time: TUI 201/201, installerplan 13/13 (16 before, minus 3
      Fedora-only tests), i18n 5/5. NixOS and universal are next.
+   - Removed on 2026-12-21, CI green after each: the graphical installer
+     (Shinkigen) and the TUI's bridge mode; NixOS and universal; the
+     CachyOS edition; dracut and the Void/NixOS VM tests. TUI 152/152,
+     installerplan 13/13.
+   - Kept for now: the Arch "Gaming with CachyOS" layer (a user choice;
+     open question whether it can sit next to Butterfly's repo).
+   - Waiting on step 5: offline mode and the niri-only compositor picker
+     both change the bash backend, which CI only syntax-checks today.
 5. Bring in Ryoku's backend tests (`tests/install-*.sh` at their repo root)
    so the dry-run matrix guards the backend too.
 6. Keep every test green after every cut.
