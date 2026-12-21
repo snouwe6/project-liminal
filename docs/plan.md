@@ -47,15 +47,23 @@ next without this conversation.
 
 ### Phase 1: Fork the installer
 
-1. Research: what Ryoku's installer depends on outside `installation/` (done, see `docs/research/ryoku-installer-deps.md`)
-   (shared Go packages such as `ryokumanifest`, `system/packages`), and how
-   other forks of it handled that.
-2. Import Ryoku's `installation/` with its git history, credited, GPL-3 kept
-   (done: also `ryoku/i18n/`, see `NOTICE`).
-3. Cut what we will not ship, one area per commit: the graphical bridge, the
-   Void, NixOS, Fedora and "universal" paths, the CachyOS layer, offline mode,
-   dracut, the compositor picker (niri only).
-4. Keep the dry-run mode and the tests green after every cut.
+1. Research: what Ryoku's installer depends on outside `installation/`.
+   Done, see `docs/research/ryoku-installer-deps.md`.
+2. Import Ryoku's `installation/` with its git history, credited, GPL-3 kept.
+   Done, together with `ryoku/i18n/`; see `NOTICE`.
+3. CI that builds and tests the installer on every change. Done
+   (`.github/workflows/installer.yml`). First run, 2026-12-21: i18n and the
+   backend syntax check pass. Two expected failures: the TUI cannot build
+   because `ryoku/wm` was not imported, and installerplan fails only in
+   tests that read Ryoku's Void and Fedora package tables. The cuts below
+   fix both; the tests' expectations are not loosened to get there.
+4. Cut what we will not ship, one area per commit: replace `ryoku/wm` with
+   local values, then the graphical bridge, the Void, NixOS, Fedora and
+   "universal" paths, the CachyOS layer, offline mode, dracut, and the
+   compositor picker (niri only).
+5. Bring in Ryoku's backend tests (`tests/install-*.sh` at their repo root)
+   so the dry-run matrix guards the backend too.
+6. Keep every test green after every cut.
 
 Done when: `ryoku-tui` builds, its unit tests pass, and a dry-run install
 walks every stage, all in CI.
