@@ -3,7 +3,7 @@ untitled-os
 This repository combines code from several projects under different
 licences. Each folder keeps the licence of the project it came from.
 
-installation/ and ryoku/i18n/
+installation/, ryoku/i18n/ and tests/install-*.sh
 
   From Ryoku (https://github.com/Ryoku-dev/ryoku) by carlos and the Ryoku
   contributors, imported with their git history from main at commit

@@ -82,6 +82,10 @@ next without this conversation.
      both change the bash backend, which CI only syntax-checks today.
 5. Bring in Ryoku's backend tests (`tests/install-*.sh` at their repo root)
    so the dry-run matrix guards the backend too.
+   - Done 2026-12-21: 20 Arch tests with their 83 commits (Ryoku 464667a9).
+     CI baseline: 13 passed, 6 failed. Causes: Ryoku's package lists
+     (`system/packages`, 3 tests), Ryoku's repo key (2), Ryoku's
+     `ryoget` downloader (1). Each needs a decision, not a quick fix.
 6. Keep every test green after every cut.
 
 Done when: `ryoku-tui` builds, its unit tests pass, and a dry-run install

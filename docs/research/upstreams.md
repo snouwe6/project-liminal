@@ -68,3 +68,15 @@ Where our pieces come from, and what we learned about each. Researched
   Ryoku `main` reproduces the same commit ids for the old history, and
   merging the result brings in only the new commits.
 - On Windows the repo needs `git config core.longpaths true`.
+
+## Backend tests import (2026-12-21)
+
+- Source: Ryoku-dev/ryoku `tests/`, commit 464667a9 (Ryoku main had not moved
+  since the installer import).
+- Taken: the 20 `tests/install-*.sh` that cover the Arch backend, 83 commits,
+  blobs checked identical to upstream. Left out: Void, NixOS, universal,
+  edition-parity and the VM-only chainload test.
+- Method: a blobless bare clone, one batched fetch of only those files' blobs,
+  then the same path-limited `fast-export | fast-import` and an unrelated-
+  histories merge as the installer import. They keep Ryoku's root `tests/`
+  layout so their `$root/installation/backend` paths still resolve.
