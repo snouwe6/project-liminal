@@ -68,6 +68,10 @@ next without this conversation.
    - Void removed (2026-12-21). CI: TUI 201 passed, 0 failed (was 18
      passed, then a crash). installerplan 10 passed, 6 failed; all six
      read Fedora's tables. Fedora is next.
+   - Fedora removed (2026-12-21), with `ResolveEdition` and the
+     package-source lookup in `installation/wm`. CI fully green for the
+     first time: TUI 201/201, installerplan 13/13 (16 before, minus 3
+     Fedora-only tests), i18n 5/5. NixOS and universal are next.
 5. Bring in Ryoku's backend tests (`tests/install-*.sh` at their repo root)
    so the dry-run matrix guards the backend too.
 6. Keep every test green after every cut.
