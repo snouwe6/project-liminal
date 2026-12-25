@@ -98,3 +98,8 @@ NixOS stays beside it as the way back. Private data comes from the daily backup 
 
 The owner's own addition to Pond: a notch that fits the EliteBook's screen and does what the sidebar does not. It is their existing `island` program, not a new part
 of the QML shell, so it stays light and the two do not depend on each other.
+
+## 2026-12-25: Our own launcher, in Quickshell
+
+Neither Pond's launcher (a fork of Vicinae) nor the island's program picker. The look to aim for is Vicinae's compact mode. Until it exists, the first daily
+uses the island's picker. Open: whether the launcher opens out of the notch, and whether the notch itself then stays the Rust island.
