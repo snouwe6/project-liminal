@@ -17,3 +17,61 @@ Pick items one at a time; mark them done here with the commit that did it.
 | D8 | Motion and radius tokens; reduced motion | 22 distinct literal durations, radii like 18.457; no reduced-motion handling anywhere | One token file; a reduced-motion setting turns transitions to fades |
 | D9 | Bring the website's character inside (empty states, loaders, tiles) | Gap between Butterfly's expressive site and the restrained OS was the main launch complaint | Owner review |
 | D10 | Sky follows real sunrise and sunset | Daylight wallpaper uses fixed 6.5 and 18.5 hours | Sky matches local sunrise within minutes |
+| D11 | Touchpad first: gestures that follow the fingers from the first start | Owner, 2026-12-25: "so good that you might not want a mouse". See "Touchpad" below | Every row of the table works in one try, five times in a row, and the picture moves with the fingers |
+| D12 | Fingerprint as on a Mac | Owner, 2026-12-25. Draft below; after the first daily | See the draft |
+| D13 | The launcher in the notch, as calm as Vicinae's compact mode: one field, results only once you type | Owner, 2026-12-25 | From key press to a typed letter on screen under 50 ms; nothing but the field before typing |
+
+## Touchpad (D11)
+
+What the others do (read 2026-12-25):
+
+| | 3 fingers | 4 fingers |
+|---|---|---|
+| Omarchy (`default/hypr/gestures.lua`) | sideways: workspace, jumps at the end of the swipe; up: drop-down terminal; down: menu | sideways: takes the window along to the next workspace; down: fullscreen |
+| Ryoku on Umbriel (`wm/umbriel/apply_input.go`) | only what Umbriel offers | the same |
+| Umbriel (`docs/user/input.md`) | the swipe **follows the fingers**: strip and workspaces | overview, spread |
+| The island (`docs/umbriel.md`) | - | reads the touchpad itself and follows the fingers exactly |
+
+Proposal: Umbriel keeps three fingers, the island gets four. No change to Umbriel is needed.
+
+| Movement | What happens | Who |
+|---|---|---|
+| 3 sideways | along the windows | Umbriel |
+| 3 up, down | next, previous workspace | Umbriel |
+| 4 up | overview | Umbriel |
+| 4 down | the notch comes down with the fingers; let go early and it goes back | island |
+| 4 sideways | take the window along to the next workspace (from Omarchy) | island, through `umbriel msg` |
+| 2 over the notch | volume; sideways another song | island, exists |
+| 2 over the sidebar | scroll its cards; sideways fold it | shell |
+| 3 tap | middle click | Umbriel |
+
+Also from the start: tap to click, two-finger right click, natural scrolling, no jumps while typing, slower scrolling in general and faster in terminals (Omarchy
+does the same). Pond's moving lesson for swipes (`settings/manual/NavigationTutorial.qml`) shows them at the first start.
+Umbriel gives four fingers to the app in front when all four directions are "none"; "up" is not, so that does not happen here.
+
+## Fingerprint (D12), a draft
+
+Works like Touch ID: one touch wherever a password would be asked.
+
+- **Where:** lock screen, admin windows, `sudo`, later the browser's saved passwords. **Not** at the first login after a start: the password opens the
+  keyring that holds the saved logins. A Mac asks for it then too.
+- **Generous time:** the lock screen listens as long as the screen is lit. Admin windows wait 60 s (15 s now). A finger that was not read well is a new try, not
+  a refusal. The password can be typed at any moment, without waiting for the reader.
+- **Lid closed with a screen attached:** the reader stays off and the password field is there at once.
+- **Adding a finger:** a page with a picture of the reader that fills up with each touch, ending in one touch as a test. The reader here is a Synaptics
+  `06cb:00f0`; four fingers are enrolled on the current system and have to be added again.
+
+From Omarchy (MIT, keep the notice), each with the problem it solved there:
+
+| File | What it does |
+|---|---|
+| `bin/omarchy-hw-laptop-closed`, `bin/omarchy-apply-fingerprint-pam` | asks the lid before the reader, in front of `pam_fprintd` |
+| `default/systemd/system-sleep/fprintd-resume` | restarts the service after sleep, or it stays stuck |
+| `default/systemd/system/fprintd.service.d/10-stop-timeout.conf` | ends it after 3 s if it hangs |
+| `shell/plugins/lock/FingerprintModel.js` | when to try again and when to give up; holds the screen awake under a finger |
+| `shell/plugins/panels/fingerprint/` | the page for adding a finger |
+| `test/shell.d/lock-fingerprint-indicator-test.sh` and the two beside it | their tests |
+
+To decide: Omarchy shows either the reader or the password field; the draft wants both at once. `pam_fprintd` alone cannot do that, so the lock screen and the
+admin window would each run two checks side by side.
+Tests: wrong finger, wet finger, lid closed during a request, sleep during a request, reader gone, password typed while the reader waits.

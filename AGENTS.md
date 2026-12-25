@@ -13,7 +13,8 @@ Read these first, in order:
 
 ## Rules
 
-1. **Research before every change.** Before a phase, a change or even a small
+1. **Research before every change.** Always look at how Omarchy does it: many
+   people use it, and it gets the small things right. Before a phase, a change or even a small
    feature, search the web and GitHub for existing implementations and
    community projects that might help, even a little. Write what you find in
    `docs/research/`. The `os-research` skill says how.
