@@ -103,3 +103,9 @@ of the QML shell, so it stays light and the two do not depend on each other.
 
 Neither Pond's launcher (a fork of Vicinae) nor the island's program picker. The look to aim for is Vicinae's compact mode. Until it exists, the first daily
 uses the island's picker. Open: whether the launcher opens out of the notch, and whether the notch itself then stays the Rust island.
+
+## 2026-12-26: The installer's look comes right after the plain ISO
+
+Before the apps and before Pond's interface on Umbriel. Pond's calm (wallpaper over the whole screen, one glass panel) with Ryoku's clear steps, in the same
+glass, corners and movement as the sidebar and the notch. The owner sees pictures before anything is built. The plain text installer stays underneath as the
+engine, and as the fallback without graphics.
