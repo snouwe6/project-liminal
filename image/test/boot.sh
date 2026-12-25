@@ -4,7 +4,7 @@
 # OUT/boot.log is everything the machine said, OUT/screen.png what was on its screen.
 set -euo pipefail
 out=$(realpath "${1:?folder of the build}") work=$(mktemp -d)
-trap 'umount "$work/m" 2>/dev/null || true; rm -rf "$work"' EXIT
+rm -f "$out/boot.log" "$out/screen.png"; trap 'umount "$work/m" 2>/dev/null || true; rm -rf "$work"' EXIT
 cp --sparse=always "$out/daily.btrfs" "$work/disk"; truncate -s +2G "$work/disk"
 mkdir "$work/m"; mount -o loop "$work/disk" "$work/m"; btrfs filesystem resize max "$work/m" >/dev/null
 root=$work/m; [ -d "$root/@" ] && root=$root/@

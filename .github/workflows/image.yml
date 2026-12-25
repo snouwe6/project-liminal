@@ -24,13 +24,29 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build and start it, in Arch
+      # The finished image is kept, so a change to the test alone doesn't build it again.
+      - uses: actions/cache@v4
+        id: kept
+        with:
+          path: out
+          key: image-${{ hashFiles('image/**', '!image/test/**') }}
+
+      - name: Build
+        if: steps.kept.outputs.cache-hit != 'true'
         run: |
-          mkdir -p out && df -h . | tail -1 && ls -l /dev/kvm || true
+          mkdir -p out
           docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -euo pipefail -c '
             pacman-key --init && pacman-key --populate archlinux
-            pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs qemu-system-x86 qemu-hw-display-virtio-vga socat >/dev/null
-            time image/build.sh out
+            pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs >/dev/null
+            time image/build.sh out'
+
+      # Arch splits QEMU up: without virtio-gpu, virtio-vga crashes instead of complaining.
+      - name: Start it
+        run: |
+          docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -euo pipefail -c '
+            pacman-key --init && pacman-key --populate archlinux
+            pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs socat \
+              qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu >/dev/null
             time image/test/boot.sh out'
 
       - name: What it said
