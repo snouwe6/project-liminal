@@ -5,6 +5,22 @@ behind it, and how we will know it worked. Details and DOIs are in
 `butterfly-research.md`; the illustrated report is in `report/index.html`.
 Pick items one at a time; mark them done here with the commit that did it.
 
+## The measure for every item
+
+The owner, 2026-12-25: premium and immersive, matching what we want, "while keeping what makes it special, special".
+
+| Keep from Pond | Make ours | Never |
+|---|---|---|
+| one narrow column that folds | one glass, one light and one set of corners for sidebar, notch, launcher, lock screen, installer and website | a dock, a second bar, permanent icons |
+| the picture is the event, the panels stay out of its way | the tint comes from the picture, readable on every one | text that is hard to read because it looks nicer |
+| serif titles over plain small text | an open serif that comes as close as possible | the font Pond Gramercy |
+| cards that appear when they have something to say | the notch does the same at the top, and things travel between the two (the mockup of 3 December) | two places showing the same thing |
+| movement that goes where it is told and stops; a highlight at once, only its leaving fades | windows, notch and sidebar move with the same springs, and follow the fingers | movement for show, or anything that makes you wait |
+| the map of windows, always there | it shows which window has you, and what is off screen | |
+
+Immersive means: nothing flashes, jumps or changes style between the boot picture, login, desktop and lock screen; the wallpaper stays in view from login on.
+A change to the look is shown to the owner as a picture of the real thing before it goes in.
+
 | ID | Item | Why (evidence) | Test |
 |---|---|---|---|
 | D1 | Downloads card: watch `~/Downloads` for `.part`/`.crdownload`, show progress in the sidebar like installs, draggable when done | macOS has browser and Dock meet at the file (Chromium `download_status_updater_mac.mm`); Chrome on Linux reports downloads only to Unity/KDE, so on niri nothing shows. Rice Cooker's antenna is an existing in-house download indicator | Firefox and Chromium downloads appear and finish in the card; drag into an app works |
@@ -20,6 +36,7 @@ Pick items one at a time; mark them done here with the commit that did it.
 | D11 | Touchpad first: gestures that follow the fingers from the first start | Owner, 2026-12-25: "so good that you might not want a mouse". See "Touchpad" below | Every row of the table works in one try, five times in a row, and the picture moves with the fingers |
 | D12 | Fingerprint as on a Mac | Owner, 2026-12-25. Draft below; after the first daily | See the draft |
 | D13 | The launcher in the notch, as calm as Vicinae's compact mode: one field, results only once you type | Owner, 2026-12-25 | From key press to a typed letter on screen under 50 ms; nothing but the field before typing |
+| D14 | Mac keys, the same in every window: Super+C, V, X, A, Z, Shift+Z, S, F, T, N, R, and Super+Ctrl+V for the clipboard history | Owner, 2026-12-25: Omarchy's copy and paste keys, "the mac like keybinds essentially". See below | The same keys in kitty, Zen, Strata, Claude and a search field; Super held for a second repeats nothing |
 
 ## Touchpad (D11)
 
@@ -75,3 +92,20 @@ From Omarchy (MIT, keep the notice), each with the problem it solved there:
 To decide: Omarchy shows either the reader or the password field; the draft wants both at once. `pam_fprintd` alone cannot do that, so the lock screen and the
 admin window would each run two checks side by side.
 Tests: wrong finger, wet finger, lid closed during a request, sleep during a request, reader gone, password typed while the reader waits.
+
+## Mac keys (D14)
+
+Omarchy (`default/hypr/bindings/clipboard.lua`) sends Ctrl+C to normal windows and Ctrl+Shift+C to terminals. It notes that a virtual keyboard (`wtype`) does not
+work, because the held Super key mixes in. Umbriel 1.1.0 has no action that sends keys to a window.
+
+So it goes one level lower: `keyd` (in Arch) changes the keys before the window manager sees them, and lets go of Super first.
+
+| Super and | becomes | |
+|---|---|---|
+| C, V, X | Ctrl+Insert, Shift+Insert, Shift+Delete | the older keys for copy, paste and cut. kitty has the first two in the owner's settings, so nothing has to ask what kind of window is in front |
+| A, Z, S, F, T, N, R | Ctrl and the same letter | in a terminal some of these mean something else (Ctrl+Z pauses a program): there they must do nothing or what the terminal calls it |
+| Shift+Z | Ctrl+Shift+Z | redo |
+| E, H, M, J, G, W, D, B, K | stay as they are | the owner's keys for windows; W closes the window, as on a Mac |
+
+C, V, X and A come with the first daily, the rest once it is known how to spare the terminal.
+To check first: programs that don't know the older keys (Strata, Claude, ZapFast), and that keyd keeps working after sleep.
