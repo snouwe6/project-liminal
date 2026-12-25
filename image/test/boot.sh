@@ -31,6 +31,7 @@ runuser -u tester -- umbriel msg spawn kitty >/dev/null 2>&1
 for _ in $(seq 20); do windows=$(runuser -u tester -- timeout 2 umbriel subscribe windows 2>/dev/null | head -1); [[ $windows == *kitty* ]] && break; sleep 1; done
 [[ $windows == *kitty* ]] && say "window ok" || say "window MISSING"
 say "failed services: $(systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\n' ' ')"
+say "not owned by root: $(find / /etc /usr /var -xdev -maxdepth 1 ! -user root | head -5 | tr '\n' ' ')"
 say "memory in use: $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END {print int((t-a)/1024)}' /proc/meminfo) MB"
 say "start: $(systemd-analyze 2>/dev/null | head -1)"
 journalctl -b -p warning --no-pager -o cat | tail -60 > /dev/ttyS0
@@ -53,4 +54,5 @@ printf '%s\n' '{"execute":"qmp_capabilities"}' '{"execute":"screendump","argumen
   (while read -r line; do echo "$line"; sleep 1; done) | socat - UNIX-CONNECT:"$work/qmp" >/dev/null || true
 wait $machine 2>/dev/null || true
 grep "TEST " "$out/boot.log" || echo "TEST: the machine never got that far"
-grep -q "TEST umbriel ok" "$out/boot.log" && grep -q "TEST window ok" "$out/boot.log" && grep -qE "TEST failed services: *.?$" "$out/boot.log"
+grep -q "TEST umbriel ok" "$out/boot.log" && grep -q "TEST window ok" "$out/boot.log" &&
+  grep -qE "TEST failed services: *.?$" "$out/boot.log" && grep -qE "TEST not owned by root: *.?$" "$out/boot.log"

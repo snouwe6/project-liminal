@@ -30,9 +30,9 @@ pacman-key --add "$here/keys/cachyos.asc"
 pacman-key --lsign-key "$(<"$here/keys/cachyos.fingerprint")"
 
 mapfile -t packages < <(sed 's/#.*//' "$here/packages" | tr -s ' ' '\n' | grep .)
-cp -a "$here/root/." "$root/" # before the packages: the start-up image is built with our settings
+cp -a --no-preserve=ownership "$here/root/." "$root/" # before the packages: the start-up image is built with our settings
 pacstrap -C "$work/pacman.conf" -G -M "$root" "${packages[@]}"
-cp -a "$here/root/." "$root/" # and again: a package may have brought its own
+cp -a --no-preserve=ownership "$here/root/." "$root/" # and again: a package may have brought its own
 
 arch-chroot "$root" bash -euo pipefail -s <<'IN'
 sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen >/dev/null
@@ -48,7 +48,7 @@ touch "$root/etc/machine-id" # empty: the first start makes one
 
 pacman --root "$root" -Q > "$out/packages.txt"
 cp "$root"/boot/vmlinuz-linux-cachyos "$out/kernel"
-cp "$root"/boot/initramfs-linux-cachyos.img "$out/initramfs"
+install -m 644 "$root"/boot/initramfs-linux-cachyos.img "$out/initramfs"
 mkfs.btrfs -q -f -L daily --rootdir "$work/top" --subvol default:@ --compress "zstd:${LEVEL:-6}" --shrink "$out/daily.btrfs"
 
 printf 'packages %s\nfiles %s MB\nimage %s MB\n' "$(wc -l < "$out/packages.txt")" \

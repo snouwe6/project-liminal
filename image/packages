@@ -7,7 +7,7 @@ base linux-cachyos intel-ucode mkinitcpio btrfs-progs dosfstools sudo
 # it: Intel (graphics, Wi-Fi, Bluetooth, sound), Cirrus (speakers), Realtek (network plugs)
 linux-firmware-intel linux-firmware-cirrus linux-firmware-realtek
 mesa vulkan-intel intel-media-driver sof-firmware
-pipewire pipewire-alsa pipewire-pulse wireplumber
+rtkit pipewire pipewire-alsa pipewire-pulse wireplumber
 networkmanager bluez bluez-utils wireless-regdb upower power-profiles-daemon brightnessctl
 
 # the desktop
