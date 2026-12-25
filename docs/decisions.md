@@ -63,3 +63,38 @@ The TUI used only the provider names, `ConfigDir`, `GpuPinFile` and
 unchanged into `installation/wm` (the same local-module pattern Ryoku uses
 for `installerplan`), so no TUI code or test changed. The module shrinks as
 the installer is cut to niri only.
+
+## 2026-12-25: A development daily first
+
+A system the owner can live in comes before a good one: problems show up faster in daily use. The design is `docs/daily.md`. It takes the shortest
+road through phases 1 to 6 and postpones the rest.
+
+## 2026-12-25: Umbriel instead of niri
+
+Replaces "niri only". The owner prefers it; it lays out windows in scrolling columns as niri does and reports them, so Pond's shell can be ported.
+
+## 2026-12-25: Keep Quickshell, do not measure first
+
+Replaces "Measure memory before choosing a toolkit". The owner has used Pond for a while and is content with about 1 GB for the idle system. The shell is made
+as light as it can be, in QML.
+
+## 2026-12-25: Write a finished image
+
+Replaces installing packages one by one. Omarchy's image writer (MIT) puts a ready filesystem on the partition in one go. Ryoku's disk handling stays.
+
+## 2026-12-25: The installer is graphical again
+
+Partly replaces "A terminal installer": the owner likes the look of Pond's installer and wants it mixed with Ryoku's. The text screens stay as fallback.
+
+## 2026-12-25: systemd stays; no encryption
+
+The base is Arch with the CachyOS kernel. Phase 8 (other init systems) is dropped. The owner does not want the drive encrypted.
+
+## 2026-12-25: The first install goes into the Apple partition
+
+NixOS stays beside it as the way back. Private data comes from the daily backup on the owner's server and never enters the image or GitHub.
+
+## 2026-12-25: A notch beside the sidebar
+
+The owner's own addition to Pond: a notch that fits the EliteBook's screen and does what the sidebar does not. It is their existing `island` program, not a new part
+of the QML shell, so it stays light and the two do not depend on each other.
