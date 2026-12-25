@@ -18,18 +18,18 @@ concurrency:
 jobs:
   image:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
       # The finished image is kept, so a change to the test alone doesn't build it again.
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: kept
         with:
           path: out
-          key: image-${{ hashFiles('image/**', '!image/test/**') }}
+          key: image-${{ hashFiles('image/build.sh', 'image/pacman-conf.sh', 'image/date', 'image/packages', 'image/keys/**', 'image/root/**') }}
 
       - name: Build
         if: steps.kept.outputs.cache-hit != 'true'
@@ -40,6 +40,13 @@ jobs:
             pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs >/dev/null
             time image/build.sh out'
 
+      # Now, not at the end: a failing test must not cost another build.
+      - uses: actions/cache/save@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with:
+          path: out
+          key: ${{ steps.kept.outputs.cache-primary-key }}
+
       # Arch splits QEMU up: without virtio-gpu, virtio-vga crashes instead of complaining.
       - name: Start it
         run: |
@@ -48,6 +55,24 @@ jobs:
             pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs socat \
               qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu >/dev/null
             time image/test/boot.sh out'
+
+      - name: Quick tests of the installer
+        run: bash image/test/installer.sh
+
+      - name: Put it on an ISO
+        run: |
+          docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -euo pipefail -c '
+            pacman-key --init && pacman-key --populate archlinux
+            pacman -Syu --noconfirm --needed archiso grub >/dev/null
+            time image/build-iso.sh out'
+
+      - name: Install from it beside other systems, and start that
+        run: |
+          docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -euo pipefail -c '
+            pacman-key --init && pacman-key --populate archlinux
+            pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs dosfstools python limine edk2-ovmf \
+              qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu >/dev/null
+            time image/test/install.sh out'
 
       - name: What it said
         if: always()
@@ -61,7 +86,9 @@ jobs:
           name: look
           retention-days: 3
           path: |
-            out/screen.png
             out/boot.log
             out/packages.txt
             out/size.txt
+            out/install.log
+            out/installed.log
+            out/*.png

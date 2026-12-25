@@ -1,0 +1,101 @@
+"""A virtual machine that a test can read, type into and photograph."""
+import json, os, re, socket, subprocess, sys, tempfile, time
+
+OVMF = "/usr/share/edk2/x64/OVMF_CODE.4m.fd"
+VARS = "/usr/share/edk2/x64/OVMF_VARS.4m.fd"
+KEYS = {" ": "spc", "\n": "ret", "-": "minus", "/": "slash", ".": "dot"}
+
+
+class Machine:
+    """Drives hang on USB, as on the laptop. The first one is started from."""
+
+    def __init__(self, *drives, log, serial_login=False):
+        self.dir = tempfile.mkdtemp()
+        self.log, self.seen, self.at = open(log, "wb"), "", 0
+        firmware = f"{self.dir}/vars"
+        subprocess.run(["cp", VARS, firmware], check=True)
+        cmd = ["qemu-system-x86_64", "-machine", "q35", "-m", "3072", "-smp", "2",
+               "-device", "virtio-vga", "-display", "none", "-device", "qemu-xhci",
+               "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}",
+               "-drive", f"if=pflash,format=raw,file={firmware}",
+               "-chardev", f"socket,id=s,path={self.dir}/serial,server=on,wait=off", "-serial", "chardev:s",
+               "-qmp", f"unix:{self.dir}/qmp,server=on,wait=off", "-no-reboot"]
+        if os.access("/dev/kvm", os.W_OK):
+            cmd += ["-enable-kvm", "-cpu", "host"]
+        for i, drive in enumerate(drives):
+            cmd += ["-drive", f"if=none,id=d{i},format=raw,file={drive}",
+                    "-device", f"usb-storage,drive=d{i},bootindex={i}"]
+        if serial_login:  # systemd starts a login on the serial line when asked like this
+            cmd += ["-smbios", "type=11,value=io.systemd.credential:getty.ttys.serial=ttyS0"]
+        self.qemu = subprocess.Popen(cmd)
+        self.serial, self.qmp = self._connect("serial"), self._connect("qmp")
+        self.serial.settimeout(0.5)
+        self.qmp_file = self.qmp.makefile("r")
+        self.qmp_file.readline()
+        self.command("qmp_capabilities")
+
+    def _connect(self, name):
+        for _ in range(100):
+            try:
+                s = socket.socket(socket.AF_UNIX)
+                s.connect(f"{self.dir}/{name}")
+                return s
+            except OSError:
+                time.sleep(0.1)
+        sys.exit("the virtual machine did not start")
+
+    def command(self, what, **arguments):
+        self.qmp.sendall(json.dumps({"execute": what, "arguments": arguments}).encode() + b"\n")
+        while True:
+            answer = json.loads(self.qmp_file.readline())
+            if "return" in answer or "error" in answer:
+                return answer
+
+    def _read(self):
+        try:
+            data = self.serial.recv(65536)
+        except socket.timeout:
+            return
+        except OSError:
+            data = b""
+        if not data:
+            time.sleep(0.2)
+        self.log.write(data)
+        self.log.flush()
+        self.seen += re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", data.decode(errors="replace"))
+
+    def expect(self, pattern, seconds):
+        """Waits for text after what was found last; returns the match."""
+        end = time.time() + seconds
+        while True:
+            found = re.search(pattern, self.seen[self.at:])
+            if found:
+                self.at += found.end()
+                return found
+            if time.time() > end or self.qemu.poll() is not None:
+                raise SystemExit(f"BAD  waited {seconds} s for: {pattern}\n--- last words\n{self.seen[-1500:]}")
+            self._read()
+
+    def say(self, text):
+        self.serial.sendall(text.encode() + b"\n")
+
+    def press(self, text):
+        """Types on the keyboard; only small letters, digits and KEYS."""
+        for c in text:
+            self.command("send-key", keys=[{"type": "qcode", "data": KEYS.get(c, c)}])
+            time.sleep(0.08)
+
+    def photo(self, path):
+        self.command("screendump", filename=path, format="png")
+
+    def wait_off(self, seconds):
+        end = time.time() + seconds
+        while self.qemu.poll() is None:
+            if time.time() > end:
+                raise SystemExit("BAD  the machine did not switch off")
+            self._read()
+
+    def stop(self):
+        if self.qemu.poll() is None:
+            self.command("quit")
+        self.qemu.wait()

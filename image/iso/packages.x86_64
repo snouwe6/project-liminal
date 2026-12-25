@@ -1,0 +1,10 @@
+arch-install-scripts
+base
+btrfs-progs
+dosfstools
+intel-ucode
+jq
+linux
+mkinitcpio
+mkinitcpio-archiso
+terminus-font

@@ -3,6 +3,7 @@
 #   image/test/boot.sh OUT        (as root: it puts a test user into a copy)
 # OUT/boot.log is everything the machine said, OUT/screen.png what was on its screen.
 set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
 out=$(realpath "${1:?folder of the build}") work=$(mktemp -d)
 rm -f "$out/boot.log" "$out/screen.png"; trap 'umount "$work/m" 2>/dev/null || true; rm -rf "$work"' EXIT
 cp --sparse=always "$out/daily.btrfs" "$work/disk"; truncate -s +2G "$work/disk"
@@ -16,31 +17,7 @@ vt = 1
 command = "env WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 start-umbriel"
 user = "tester"
 T
-cat > "$root/usr/local/bin/look" <<'T'
-#!/bin/bash
-export XDG_RUNTIME_DIR=/run/user/1000
-say() { echo "TEST $*" > /dev/ttyS0; }
-for _ in $(seq 90); do
-  for s in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do [ -S "$s" ] && export WAYLAND_DISPLAY=${s##*/}; done
-  screens=$(runuser -u tester -- timeout 2 umbriel subscribe outputs 2>/dev/null | head -1)
-  [[ $screens == *'"enabled":true'* ]] && break
-  sleep 1
-done
-[[ $screens == *'"enabled":true'* ]] && say "umbriel ok" || say "umbriel MISSING"
-runuser -u tester -- umbriel msg spawn kitty >/dev/null 2>&1
-for _ in $(seq 20); do windows=$(runuser -u tester -- timeout 2 umbriel subscribe windows 2>/dev/null | head -1); [[ $windows == *kitty* ]] && break; sleep 1; done
-[[ $windows == *kitty* ]] && say "window ok" || say "window MISSING"
-say "failed services: $(systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\n' ' ')"
-say "not owned by root: $(find / /etc /usr /var -xdev -maxdepth 1 ! -user root | head -5 | tr '\n' ' ')"
-say "memory in use: $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END {print int((t-a)/1024)}' /proc/meminfo) MB"
-say "start: $(systemd-analyze 2>/dev/null | head -1)"
-journalctl -b -p warning --no-pager -o cat | tail -60 > /dev/ttyS0
-sleep 3; say done
-T
-chmod +x "$root/usr/local/bin/look"
-printf '[Service]\nExecStart=/usr/local/bin/look\n[Install]\nWantedBy=graphical.target\n' > "$root/etc/systemd/system/look.service"
-arch-chroot "$root" systemctl enable look.service 2>/dev/null
-arch-chroot "$root" systemctl set-default graphical.target >/dev/null 2>&1
+"$here/add-look.sh" "$root"
 umount "$work/m"
 
 kvm=(); [ -w /dev/kvm ] && kvm=(-enable-kvm -cpu host)

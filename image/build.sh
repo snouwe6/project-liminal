@@ -11,24 +11,7 @@ work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 root=$work/top/@
 mkdir -p "$out" "$root"
 
-day=$(<"$here/date")
-# The lists always come from the archive, so the day decides the versions. The packages
-# themselves come from a fast mirror where it still has that version (CacheServer).
-cat > "$work/pacman.conf" <<CONF
-[options]
-Architecture = x86_64
-ParallelDownloads = 8
-DisableDownloadTimeout
-SigLevel = Required DatabaseOptional
-[core]
-CacheServer = https://geo.mirror.pkgbuild.com/\$repo/os/\$arch
-Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch
-[extra]
-CacheServer = https://geo.mirror.pkgbuild.com/\$repo/os/\$arch
-Server = https://archive.archlinux.org/repos/$day/\$repo/os/\$arch
-[cachyos]
-Server = https://mirror.cachyos.org/repo/\$arch/\$repo
-CONF
+"$here/pacman-conf.sh" > "$work/pacman.conf"
 
 # CachyOS's key, by its full fingerprint, kept in the repository.
 pacman-key --add "$here/keys/cachyos.asc"
@@ -47,6 +30,7 @@ echo daily > /etc/hostname
 printf '[zram0]\ncompression-algorithm = zstd\nzram-size = ram\nswap-priority = 100\n' > /etc/systemd/zram-generator.conf
 systemctl enable NetworkManager bluetooth greetd systemd-timesyncd >/dev/null
 mkinitcpio -P
+passwd -l root >/dev/null # Arch ships root without a password: anyone could sign in
 IN
 rm -rf "$root"/var/cache/pacman/pkg/* "$root"/var/log/* "$root"/etc/machine-id
 touch "$root/etc/machine-id" # empty: the first start makes one
@@ -54,7 +38,8 @@ touch "$root/etc/machine-id" # empty: the first start makes one
 pacman --root "$root" -Q > "$out/packages.txt"
 cp "$root"/boot/vmlinuz-linux-cachyos "$out/kernel"
 install -m 644 "$root"/boot/initramfs-linux-cachyos.img "$out/initramfs"
+echo $(($(stat -c %s "$out/kernel") + $(stat -c %s "$out/initramfs"))) > "$out/boot-size" # for the installer: room on the boot partition
 mkfs.btrfs -q -f -L daily --rootdir "$work/top" --subvol default:@ --compress "zstd:${LEVEL:-6}" --shrink "$out/daily.btrfs"
 
-printf 'packages %s\nfiles %s MB\nimage %s MB\n' "$(wc -l < "$out/packages.txt")" \
-  "$(du -sxm "$root" | cut -f1)" "$(($(stat -c %s "$out/daily.btrfs") >> 20))" | tee "$out/size.txt"
+printf 'packages %s\nfiles %s MB\nimage %s MB\nboot files %s MB\n' "$(wc -l < "$out/packages.txt")" \
+  "$(du -sxm "$root" | cut -f1)" "$(($(stat -c %s "$out/daily.btrfs") >> 20))" "$(($(<"$out/boot-size") >> 20))" | tee "$out/size.txt"

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Runs after every new start-up image. Limine cannot read btrfs, so the kernel and its
+# start-up image are copied to our folder on the boot partition, which other systems share.
+set -euo pipefail
+grep -q '[[:space:]]/efi[[:space:]]' /etc/fstab || exit 0 # not installed yet: the image is being built
+mountpoint -q /efi || { mount /efi; trap 'umount /efi' EXIT; }
+mkdir -p /efi/daily
+# Copy first, rename after: a full partition or a pulled cable leaves the old pair as it was.
+cp /boot/vmlinuz-linux-cachyos /efi/daily/vmlinuz.new
+cp /boot/initramfs-linux-cachyos.img /efi/daily/initramfs.new
+sync -f /efi/daily
+mv /efi/daily/vmlinuz.new /efi/daily/vmlinuz
+mv /efi/daily/initramfs.new /efi/daily/initramfs.img
+sync -f /efi/daily
