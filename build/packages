@@ -1,0 +1,23 @@
+# What is in the image, one reason per group.
+
+# the system
+base linux-cachyos intel-ucode mkinitcpio btrfs-progs dosfstools sudo
+cachyos-keyring paru
+
+# the laptop: graphics, sound, network, Bluetooth, power. Firmware only for what is in
+# it: Intel (graphics, Wi-Fi, Bluetooth, sound), Cirrus (speakers), Realtek (network plugs)
+linux-firmware-intel linux-firmware-cirrus linux-firmware-realtek
+mesa vulkan-intel intel-media-driver sof-firmware
+rtkit pipewire pipewire-alsa pipewire-pulse wireplumber
+networkmanager bluez bluez-utils wireless-regdb upower power-profiles-daemon brightnessctl
+
+# the desktop
+umbriel quickshell greetd greetd-agreety xdg-desktop-portal-gtk qt6-wayland qt6-svg
+kitty noto-fonts noto-fonts-emoji ttf-jetbrains-mono
+
+# speed: compressed memory, and a scheduler that keeps the desktop on the right cores when
+# everything is busy (scx_lavd, made for handhelds and laptops; set in etc/scx_loader)
+zram-generator scx-scheds scx-tools
+
+# snapshots
+snapper

@@ -37,3 +37,10 @@ Their own words, only shortened where marked. Everything is measured against thi
 - "The weekly limit can be raised to 60 to 75%. Push to GitHub constantly. Keep code clean and readable. Comments clean and readable. Customize the GitHub page
   so it actually looks really good and decent. I'll come up with an ISO name later. Don't half ass things. Not the GitHub repo. Not the code. Nothing. Include
   pictures, etc, and stylize this ISO. It has to have character. Color-linked buttons, materials, etc."
+- "Consistency above all is priority. Consistency, functionality, performance, style, they're all important, but consistency is very important."
+- "Contextual modes for things like peripherals. So it shows your peripheral status like battery, etc. [...] Try to make the sidebar and notch as useful as
+  possible while also making them feel like one entity. Make them helpers of the desktop. They also should emphasize the desktop's beauty because people like to
+  show rices on the internet. So make them make the desktop beautiful and stay out of the way when needed, but very powerful. I'm talking a whole suite of
+  features built right in."
+- "You know how websites are often packed to the brim with animations to [...] make the product [...] feel extremely important? Apply that same logic and design
+  philosophy inside the product. Make the product advertise itself, not by telling you, but by showing you."

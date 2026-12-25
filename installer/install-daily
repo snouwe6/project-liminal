@@ -1,0 +1,193 @@
+#!/usr/bin/env bash
+# Installs Daily into one partition of a drive that already starts other systems with
+# Limine. It writes that partition, a folder "daily" on the boot partition and one entry
+# in the boot menu. Nothing else, and the partition table stays as it is.
+set -euo pipefail
+
+files=${FILES:-/run/archiso/bootmnt/daily} log=/run/install-daily.log
+apple=7c3457ef-0000-11aa-aa11-00306543ecac esp=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+least=$((20 << 30))     # smallest partition worth installing to
+reserve=$((110 << 20))  # stays free on the boot partition: a new NixOS version needs up to 105 MB
+
+say() { printf '%b\n' "$*"; }
+stop() { say "\n\e[1mStopped:\e[0m $*"; exit 1; }
+gb() { echo "$((($1 + 500000000) / 1000000000)) GB"; }
+
+# ── What may be written ──────────────────────────────────────────────────────────────
+drives() { lsblk -J -b -o PATH,TYPE,SIZE,FSTYPE,LABEL,PARTTYPE,MODEL,MOUNTPOINTS; }
+
+# Reads drives, prints "partition drive bytes model what" for each one we may erase:
+# an Apple partition or an earlier Daily, not in use, on a drive with a boot partition.
+targets() {
+  jq -r --arg apple "$apple" --arg esp "$esp" --argjson least "$least" '
+    .blockdevices[] | select(.type == "disk") as $d
+    | select(any(.children[]?; .parttype == $esp))
+    | .children[] | select(.type == "part" and (has("children") | not) and .size >= $least)
+    | select(all(.mountpoints[]; . == null))
+    | (if .fstype == "btrfs" and .label == "daily" then "an earlier Daily"
+       elif .parttype == $apple and (.fstype == "apfs" or .fstype == null) then "Apple (macOS)"
+       else empty end) as $what
+    | [.path, $d.path, .size, ($d.model // "unknown drive"), $what] | @tsv'
+}
+
+# Reads drives, prints the boot partition of drive $1.
+boot_partition() {
+  jq -r --arg d "$1" --arg esp "$esp" \
+    'first(.blockdevices[] | select(.path == $d) | .children[] | select(.parttype == $esp) | .path)'
+}
+
+# ── The boot menu ────────────────────────────────────────────────────────────────────
+# The menu file on the mounted boot partition $1, in the order Limine looks for it.
+menu_file() {
+  local f
+  for f in EFI/BOOT/limine.conf boot/limine/limine.conf boot/limine.conf limine/limine.conf limine.conf; do
+    [[ -f $1/$f ]] && { echo "$1/$f"; return; }
+  done
+  return 1
+}
+
+# xe: the newer graphics driver, the one the owner's laptop runs with. 46a8 is its chip.
+entry() {
+  local common="root=LABEL=daily rootflags=subvol=@ rw nowatchdog zswap.enabled=0"
+  cat <<M
+/Daily
+comment: installed beside the others
+protocol: linux
+path: boot():/daily/vmlinuz
+module_path: boot():/daily/initramfs.img
+cmdline: $common i915.force_probe=!46a8 xe.force_probe=46a8 quiet loglevel=3
+
+/Daily, careful start
+comment: older graphics driver, shows what it does
+protocol: linux
+path: boot():/daily/vmlinuz
+module_path: boot():/daily/initramfs.img
+cmdline: $common systemd.show_status=1
+M
+}
+
+# Adds the entry at the end of menu $1, so the others keep their place and the default.
+add_entry() {
+  grep -q '^/Daily$' "$1" && return
+  [[ -e $1.before-daily ]] || cp "$1" "$1.before-daily"
+  { cat "$1"; echo; echo; entry; } > "$1.new"
+  sync "$1.new"; mv "$1.new" "$1"
+}
+
+# ── Answers ──────────────────────────────────────────────────────────────────────────
+good_name() { [[ $1 =~ ^[a-z][a-z0-9_-]{0,30}$ && $1 != root ]]; }
+
+# The time zone for a city, or for a full name such as Europe/Paris.
+zone() {
+  local at=${ZONES:-/usr/share/zoneinfo}
+  (cd "$at" && find . \( -path ./posix -o -path ./right \) -prune -o -type f -ipath "*/${1// /_}" -print) |
+    sed 's|^\./||' | sort | head -1
+}
+
+ask() { local answer; read -rp "$(printf '\e[1m%s\e[0m ' "$1")" answer; echo "$answer"; }
+
+# ── Installing ───────────────────────────────────────────────────────────────────────
+write_image() { # partition; shows and logs the speed of every second
+  local part=$1 size stat=/sys/class/block/${1##*/}/stat start now before=0 pid
+  size=$(stat -c %s "$files/daily.btrfs")
+  start=$(awk '{print $7}' "$stat")
+  dd if="$files/daily.btrfs" of="$part" bs=4M iflag=fullblock oflag=direct conv=fsync 2>>"$log" & pid=$!
+  while kill -0 $pid 2>/dev/null; do
+    sleep 1
+    now=$((($(awk '{print $7}' "$stat") - start) * 512))
+    printf '\r  %3d%%   %4d MB/s ' $((now * 100 / size)) $(((now - before) / 1000000))
+    echo "written $now, $(((now - before) / 1000000)) MB/s" >> "$log"; before=$now
+  done
+  echo; wait $pid || stop "writing failed. The other systems start as before. Details: $log"
+}
+
+main() {
+  local found part drive size model what boot name password again tz free need checking i line root
+  trap 'umount -R /mnt 2>/dev/null || true' EXIT
+  [[ $EUID == 0 ]] || stop "this needs root."
+  /lib/ld-linux-x86-64.so.2 --help | grep -q 'x86-64-v3 (supported' ||
+    stop "this processor is too old: Daily needs AVX2, which Intel has had since 2013 and AMD since 2015."
+  [[ -s $files/daily.btrfs ]] || stop "the system image is not on this stick."
+  # Reads the whole image: finds a damaged stick before anything is erased, and has it in memory for writing.
+  (cd "$files" && sha256sum --quiet -c daily.btrfs.sha256) >>"$log" 2>&1 & checking=$!
+
+  clear
+  say "\e[1mDaily\e[0m, a first plain version: Umbriel and a terminal.\n"
+  say "It goes into one partition. The other systems on the drive stay.\n"
+
+  mapfile -t found < <(drives | targets)
+  ((${#found[@]})) || stop "found no Apple partition and no earlier Daily. This version writes to nothing else."
+  say "Where to? What is in that partition will be gone.\n"
+  for i in "${!found[@]}"; do
+    IFS=$'\t' read -r part drive size model what <<<"${found[i]}"
+    say "  $((i + 1))  $part   $(gb "$size")   $what   on: $model"
+  done
+  say ""
+  i=$(ask "Number (nothing else to stop):")
+  [[ $i =~ ^[1-9]$ && -n ${found[i - 1]:-} ]] || stop "nothing was changed."
+  line=${found[i - 1]}; IFS=$'\t' read -r part drive size model what <<<"$line"
+
+  boot=$(drives | boot_partition "$drive")
+  mkdir -p /mnt; mount -o ro "$boot" /mnt
+  menu_file /mnt >/dev/null || stop "no Limine menu on $boot. This version only adds itself to one. Nothing was changed."
+  free=$(($(df -B1 --output=avail /mnt | tail -1)))
+  need=$(<"$files/boot-size")
+  umount /mnt
+  ((free >= need + reserve)) || stop "the boot partition has $((free >> 20)) MB free, $(((need + reserve) >> 20)) MB are needed. Nothing was changed."
+
+  say "\nThe same name as on your other system lets your files fit later."
+  until name=$(ask "Your name, small letters:"); good_name "$name"; do say "Small letters, digits, - and _, beginning with a letter."; done
+  while :; do
+    read -rsp "$(printf '\e[1mPassword:\e[0m ')" password; echo
+    read -rsp "$(printf '\e[1mOnce more:\e[0m ')" again; echo
+    [[ -n $password && $password == "$again" ]] && break
+    say "Empty, or not the same twice."
+  done
+  until tz=$(zone "$(ask "Nearest big city, for the time (or UTC):")"); [[ -n $tz ]]; do say "Not in the list. Try a bigger one."; done
+
+  say "\nChecking the stick ..."
+  wait "$checking" || stop "the image on this stick is damaged. Copy it again. Nothing was changed."
+  # Between choosing and now a drive may have been swapped.
+  drives | targets | grep -qxF "$line" || stop "the drives have changed. Start again. Nothing was changed."
+
+  say "\n  \e[1m$part, $(gb "$size"), $what\e[0m will be erased."
+  say "  Name $name, time zone $tz.\n"
+  [[ $(ask "Type ERASE to go on:") == ERASE ]] || stop "nothing was changed."
+
+  say "\nWriting the system"
+  wipefs -qa "$part"
+  write_image "$part"
+  udevadm settle
+
+  say "Setting it up"
+  root=/mnt/@
+  mount -o subvolid=5,noatime "$part" /mnt
+  btrfs filesystem resize max /mnt >>"$log"
+  btrfs subvolume create /mnt/@home >>"$log"
+  mount -o subvol=@,noatime,compress=zstd:1 "$part" /mnt/@   # arch-chroot wants a mount
+  mount -o subvol=@home,noatime,compress=zstd:1 "$part" "$root/home"
+  mkdir -p "$root/efi"; mount -o umask=0077 "$boot" "$root/efi"
+  cat > "$root/etc/fstab" <<M
+LABEL=daily  /      btrfs  noatime,compress=zstd:1,subvol=/@      0 0
+LABEL=daily  /home  btrfs  noatime,compress=zstd:1,subvol=/@home  0 0
+# Shared with the other systems, so only mounted while a new kernel is copied there.
+UUID=$(blkid -s UUID -o value "$boot")  /efi  vfat  noauto,umask=0077  0 0
+M
+  ln -sf "/usr/share/zoneinfo/$tz" "$root/etc/localtime"
+  arch-chroot "$root" useradd -m -G wheel,video,input "$name"
+  chpasswd -R "$root" <<<"$name:$password"
+  install -m 440 /dev/stdin "$root/etc/sudoers.d/wheel" <<<"%wheel ALL=(ALL:ALL) ALL"
+
+  say "Adding it to the boot menu"
+  arch-chroot "$root" /etc/initcpio/post/boot-partition >>"$log"
+  add_entry "$(menu_file "$root/efi")"
+  install -D -m 600 "$log" "$root/var/log/install-daily.log"
+  sync; umount -R /mnt
+
+  say "\n\e[1mDone.\e[0m Take the stick out after the screen goes dark, and choose Daily in the menu."
+  ask "Enter to restart:" >/dev/null
+  systemctl reboot
+}
+
+[[ ${BASH_SOURCE[0]} == "$0" ]] || return 0
+main

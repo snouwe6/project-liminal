@@ -1,0 +1,4 @@
+# Which program divides the processor among everything that runs. scx_lavd finds out what
+# the person is waiting for and gives it the fast cores first.
+default_sched = "scx_lavd"
+default_mode = "Auto"

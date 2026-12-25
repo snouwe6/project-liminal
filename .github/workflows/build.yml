@@ -1,0 +1,109 @@
+name: Build
+
+# Four steps, each only when something it depends on has changed:
+#   check   scripts and quick tests (seconds)
+#   system  the image, then a start in a virtual machine
+#   iso     the image on a stick
+#   install from the stick onto a drive with other systems, and a start from there
+# Every Monday everything is built anew: that is when a package from outside breaks us.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+env:
+  arch: docker run --rm --privileged -v /dev:/dev -v ${{ github.workspace }}:/w -w /w archlinux:base-devel bash -euo pipefail -c
+  prepare: pacman-key --init >/dev/null 2>&1 && pacman-key --populate archlinux >/dev/null 2>&1 && pacman -Syu --noconfirm --needed >/dev/null
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git ls-files -z | xargs -0 grep -slZE '^#!.*\bbash' | xargs -0 shellcheck -S warning
+      - run: bash tests/installer.sh
+
+  system:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: key
+        run: echo "key=system-${{ hashFiles('build/image.sh', 'build/packages', 'build/keys/**', 'system/**') }}-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: kept
+        with: { path: out, key: '${{ steps.key.outputs.key }}' }
+      - name: Build
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: $arch "$prepare arch-install-scripts btrfs-progs; time build/image.sh out"
+      - uses: actions/cache/save@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with: { path: out, key: '${{ steps.key.outputs.key }}' }
+      # Arch splits QEMU up: without virtio-gpu, virtio-vga crashes instead of complaining.
+      - name: Start it
+        run: $arch "$prepare arch-install-scripts btrfs-progs socat qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu; time tests/start.sh out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: start
+          retention-days: 7
+          path: |
+            out/*.log
+            out/*.png
+            out/*.txt
+
+  iso:
+    needs: system
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: key
+        run: echo "key=iso-${{ hashFiles('build/iso.sh', 'iso/**', 'installer/**', 'system/etc/pacman.conf') }}-${{ needs.system.outputs.key }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: kept
+        with: { path: out/daily.iso, key: '${{ steps.key.outputs.key }}' }
+      - uses: actions/cache/restore@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with: { path: out, key: '${{ needs.system.outputs.key }}', fail-on-cache-miss: true }
+      - name: Build
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: $arch "$prepare archiso grub; time build/iso.sh out"
+      - uses: actions/cache/save@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with: { path: out/daily.iso, key: '${{ steps.key.outputs.key }}' }
+
+  install:
+    needs: iso
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with: { path: out/daily.iso, key: '${{ needs.iso.outputs.key }}', fail-on-cache-miss: true }
+      - name: Install and start
+        run: $arch "$prepare arch-install-scripts btrfs-progs dosfstools python limine edk2-ovmf qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu; time tests/install.sh out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: install
+          retention-days: 7
+          path: |
+            out/*.log
+            out/*.png

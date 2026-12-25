@@ -1,19 +1,21 @@
-untitled-os
+untitled-os is free software under the GNU General Public License, version 3 or later.
 
-This repository combines code from several projects under different
-licences. Each folder keeps the licence of the project it came from.
+Taken from others, with thanks:
 
-installation/, ryoku/i18n/ and tests/install-*.sh
+  Omarchy, MIT, Copyright (c) David Heinemeier Hansson
+    Values and reasons in system/usr/lib (memory, drives, network, protection of the
+    desktop); the idea of writing one finished image, and of placing it beside the live
+    system on the ISO.
 
-  From Ryoku (https://github.com/Ryoku-dev/ryoku) by carlos and the Ryoku
-  contributors, imported with their git history from main at commit
-  464667a9d5c856095e02a0a58a7a942e9d2aec9e (2026-12-20). Released under the
-  GNU General Public License version 3, whose text is in each folder's
-  LICENSE. Our changes to these folders are released under the same
-  licence and are recorded in this repository's history.
+  CachyOS, GPL-3.0
+    Packages and kernel; values in system/usr/lib.
 
-docs/design/
+  archiso, GPL-3.0-or-later
+    iso/ follows its "baseline" profile.
 
-  Research notes and a report on Butterfly's Pond, written for this
-  project. Product names, screenshots and wallpapers shown in the report
-  belong to their owners and are quoted for study.
+  Ryoku, GPL-3.0
+    How to install beside another system without harming it, and what to check first.
+
+  docs/media/gallery.webp and the drawings of the installer show "Buffalo Trail: The
+  Impending Storm" by Albert Bierstadt (1830-1902), 1869, in the public domain. They are
+  set in Source Serif 4 (Adobe) and Onest, both under the SIL Open Font License.

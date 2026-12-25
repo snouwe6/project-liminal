@@ -1,0 +1,3 @@
+# Kyber lets a small read pass a large write. That is what counts on a USB or SATA SSD
+# (Omarchy). NVMe drives have queues of their own and stay as the kernel sets them.
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd*|mmcblk*|vd*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="kyber"

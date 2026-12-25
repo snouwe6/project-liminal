@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Quick tests of the installer's parts. Needs jq, no root.
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd) work=$(mktemp -d) bad=0; trap 'rm -rf "$work"' EXIT
+source "$here/../installer/install-daily"; set +e
+is() { if [[ $2 == "$3" ]]; then echo "ok   $1"; else echo "BAD  $1"; printf '  wanted: %s\n  got:    %s\n' "$3" "$2"; bad=1; fi; }
+
+# The owner's drive, and the stick with Ventoy it is started from.
+part() { printf '{"path":"/dev/%s","type":"part","size":%s,"fstype":"%s","label":"%s","parttype":"%s","mountpoints":[%s]}' "$1" "$2" "$3" "$4" "$5" "${6:-null}"; }
+esp=c12a7328-f81f-11d2-ba4b-00a0c93ec93b linux=0fc63daf-8483-4772-8e79-3d69d8477de4 ms=ebd0a0a2-b9e5-4433-87c0-68b6b72699c7 apple=7c3457ef-0000-11aa-aa11-00306543ecac
+drive() { echo "{\"blockdevices\":[{\"path\":\"/dev/sda\",\"type\":\"disk\",\"model\":\"Tech\",\"children\":[$(part sda1 536870912 vfat ESP $esp),$(part sda2 249462521856 btrfs nixos $linux),$(part sda3 90194313216 ntfs Windows $ms),$1]},
+ {\"path\":\"/dev/sdb\",\"type\":\"disk\",\"model\":\"SanDisk\",\"children\":[$(part sdb1 256025911296 exfat Ventoy $ms),$(part sdb2 33554432 vfat VTOYEFI $ms)]}]}"; }
+is "only the Apple partition" "$(drive "$(part sda4 171898638336 apfs "" $apple)" | targets | cut -f1,2)" "/dev/sda4	/dev/sda"
+is "an earlier Daily" "$(drive "$(part sda4 171898638336 btrfs daily $apple)" | targets | cut -f1,2)" "/dev/sda4	/dev/sda"
+is "not when in use" "$(drive "$(part sda4 171898638336 apfs "" $apple '"/mnt"')" | targets)" ""
+is "not when too small" "$(drive "$(part sda4 9000000000 apfs "" $apple)" | targets)" ""
+is "not another Linux" "$(drive "$(part sda4 171898638336 btrfs home $linux)" | targets)" ""
+is "its boot partition" "$(drive "$(part sda4 171898638336 apfs "" $apple)" | boot_partition /dev/sda)" "/dev/sda1"
+
+# The menu.
+mkdir -p "$work/limine"; printf 'timeout: 4\nremember_last_entry: yes\n/NixOS\n//Version 1\nprotocol: linux\npath: boot():/k\n/Windows\nprotocol: efi\npath: boot():/w.efi' > "$work/limine/limine.conf"
+cp "$work/limine/limine.conf" "$work/before"
+is "finds the menu" "$(menu_file "$work")" "$work/limine/limine.conf"
+add_entry "$work/limine/limine.conf"
+is "old menu kept in front" "$(head -c "$(stat -c %s "$work/before")" "$work/limine/limine.conf")" "$(cat "$work/before")"
+is "one new entry" "$(grep -c '^/Daily$' "$work/limine/limine.conf")" 1
+is "starts on a line of its own" "$(grep -c '^path: boot():/w.efi$' "$work/limine/limine.conf")" 1
+is "copy of the old one" "$(cat "$work/limine/limine.conf.before-daily")" "$(cat "$work/before")"
+cp "$work/limine/limine.conf" "$work/once"; add_entry "$work/limine/limine.conf"
+is "twice changes nothing" "$(cat "$work/limine/limine.conf")" "$(cat "$work/once")"
+is "copy stays the first" "$(cat "$work/limine/limine.conf.before-daily")" "$(cat "$work/before")"
+mkdir -p "$work/EFI/BOOT"; touch "$work/EFI/BOOT/limine.conf"
+is "Limine's own order" "$(menu_file "$work")" "$work/EFI/BOOT/limine.conf"
+
+for n in sam a_b x-1; do good_name "$n"; is "name $n" $? 0; done
+for n in "" Sam 1a root "a b" 'x;y' ../x; do good_name "$n"; is "no name '$n'" $? 1; done
+is "zone by city" "$(ZONES=$work/z; mkdir -p "$work/z/Europe"; touch "$work/z/Europe/Paris" "$work/z/UTC"; ZONES=$ZONES zone paris)" "Europe/Paris"
+is "unknown zone" "$(ZONES=$work/z zone nowhere)" ""
+exit $bad
