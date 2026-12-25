@@ -40,6 +40,7 @@ Read these first, in order:
 
 | Path | Purpose |
 |---|---|
+| `image/` | The system image: `date` (the day its packages are from), `packages`, `root/` (our files), `build.sh`, `test/boot.sh` |
 | `docs/` | Plan, decisions, research, design |
 | `.claude/skills/` | Project skills that carry these rules into every session |
 | `installation/` | The installer, forked from Ryoku (GPL-3): `tui/` (Go), `backend/` (bash), `iso/`, `tests/` |

@@ -1,0 +1,16 @@
+# What is in the image. One reason per group; an app list follows in step 4.
+
+# the system
+base linux-cachyos linux-firmware intel-ucode mkinitcpio btrfs-progs dosfstools sudo
+
+# the laptop: graphics, sound, network, Bluetooth, power
+mesa vulkan-intel intel-media-driver sof-firmware
+pipewire pipewire-alsa pipewire-pulse wireplumber
+networkmanager bluez bluez-utils wireless-regdb upower power-profiles-daemon brightnessctl
+
+# the desktop
+umbriel quickshell greetd greetd-agreety xdg-desktop-portal-gtk qt6-wayland qt6-svg
+kitty luciole noto-fonts noto-fonts-emoji ttf-jetbrains-mono
+
+# compressed memory, snapshots
+zram-generator snapper

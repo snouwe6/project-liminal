@@ -1,0 +1,7 @@
+# Until there is a login screen: ask in the text console, then start the desktop.
+[terminal]
+vt = 1
+
+[default_session]
+command = "agreety --cmd start-umbriel"
+user = "greeter"

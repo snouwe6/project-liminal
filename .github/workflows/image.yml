@@ -1,0 +1,51 @@
+name: Image
+
+# Builds the system image and starts it in a virtual machine (docs/daily.md, step 1).
+# Only for changes to the image: the private repository has a monthly limit of minutes.
+
+on:
+  push:
+    paths: ['image/**', '.github/workflows/image.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and start it, in Arch
+        run: |
+          mkdir -p out && df -h . | tail -1 && ls -l /dev/kvm || true
+          docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -euo pipefail -c '
+            pacman-key --init && pacman-key --populate archlinux
+            pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs qemu-system-x86 qemu-hw-display-virtio-vga socat >/dev/null
+            time image/build.sh out
+            time image/test/boot.sh out'
+
+      - name: What it said
+        if: always()
+        run: |
+          df -h . | tail -1; cat out/size.txt || true
+          grep -a "TEST " out/boot.log || tail -c 6000 out/boot.log || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look
+          retention-days: 3
+          path: |
+            out/screen.png
+            out/boot.log
+            out/packages.txt
+            out/size.txt
