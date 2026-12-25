@@ -1,2 +1,2 @@
-install-daily
-echo; echo 'This is a normal root shell. "install-daily" starts again, "poweroff" switches off.'
+install-liminal
+echo; echo 'This is a normal root shell. "install-liminal" starts again, "poweroff" switches off.'

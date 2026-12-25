@@ -17,6 +17,7 @@ for _ in $(seq 20); do windows=$(runuser -u tester -- timeout 2 umbriel subscrib
 say "failed services: $(systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\n' ' ')"
 say "not owned by root: $(find / /etc /usr /var -xdev -maxdepth 1 ! -user root | head -5 | tr '\n' ' ')"
 drive=$(lsblk -ndo PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')"); drive=${drive:-vda}
+say "name: $(. /etc/os-release && echo "$PRETTY_NAME")"
 say "tuning: swappiness $(sysctl -n vm.swappiness), swap $(swapon --noheadings --show=NAME | xargs basename -a), scheduler $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null | cut -d_ -f1), drive $(sed 's/.*\[\(.*\)\].*/\1/' "/sys/block/$drive/queue/scheduler"), large pages $(sed 's/.*\[\(.*\)\].*/\1/' /sys/kernel/mm/transparent_hugepage/enabled), network $(sysctl -n net.ipv4.tcp_congestion_control)"
 say "desktop protected: $(cat "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/session.slice/memory.min" 2>/dev/null) bytes, umbriel in $(sed 's|.*/user@1000.service/||' "/proc/$(pgrep -xo umbriel)/cgroup")"
 say "memory in use: $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END {print int((t-a)/1024)}' /proc/meminfo) MB"

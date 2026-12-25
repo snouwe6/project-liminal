@@ -51,7 +51,7 @@ Research notes from a study of Butterfly and Pond (site, repos, papers, reviews)
 ## Reception
 - Teaser July 2026; public 27 Oct 2026; ~248K views, 3.5K likes on X. Replies: "this launch made linux fun again" (rowan); "Hm was hoping it would have the same aesthetics as your graphics... No longer interested." (loamyclay). USE THIS: the gap between site drama and OS restraint.
 - It's FOSS first look 2 Nov (Sourav Rudra): came for looks, stayed for tiling; likened to Bazzite/Omarchy/Nobara potential.
-- Starry Hope 1 Nov (Jim Mendenhall) best technical review. Two cogitodaily "reviews" claim local AI model in shell: contradicts source, ignore.
+- Starry Hope 1 Nov (Jim Mendenhall) best technical review. Two cogitoliminal "reviews" claim local AI model in shell: contradicts source, ignore.
 
 ## Timeline Pond
 PaperWM -> niri 2023 (Ivan Molodetskikh) | 30 Oct 2025 incorporated | 17 Aug 2026 first pm commit | 14 Sep first interface commit (lock screen assets) | 16 Sep sidebar | 8 Oct iso-installer | 20 Oct ISO | 27 Oct public | 16 Nov themes + curated backgrounds | 15-18 Nov/Dec shim application | 3 Dec "More (quality of) Life" v0.3: keybinds, per-app mixer, multi-monitor minimap, uninstall | 16 Dec VAUR.

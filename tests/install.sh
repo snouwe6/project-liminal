@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs from OUT/daily.iso onto a drive laid out like the owner's, checks that the other
+# Installs from OUT/liminal.iso onto a drive laid out like the owner's, checks that the other
 # systems on it are untouched, and starts what was installed. As root in an Arch container.
 #   tests/install.sh OUT
 set -euo pipefail
@@ -41,23 +41,23 @@ sums() {
   sha256sum "${loop}p2" "${loop}p3" | sed 's| .*p| p|'
   head -c $((34 * 512)) "$loop" | sha256sum; tail -c $((33 * 512)) "$loop" | sha256sum
   mount -o ro "${loop}p1" "$m"
-  (cd "$m" && find . -type f ! -path './daily/*' ! -name 'limine.conf*' -print0 | sort -z | xargs -0 sha256sum)
+  (cd "$m" && find . -type f ! -path './liminal/*' ! -name 'limine.conf*' -print0 | sort -z | xargs -0 sha256sum)
   umount "$m"
 }
 sums > "$work/before"; detach
 
-PYTHONPATH=$here python3 "$here/install.py" install "$out/daily.iso" "$disk" "$out"
+PYTHONPATH=$here python3 "$here/install.py" install "$out/liminal.iso" "$disk" "$out"
 
 attach
 is "partition table, btrfs, Windows and boot files untouched" "$(sums)" "$(<"$work/before")"
 mount "${loop}p1" "$m"
 is "old menu unchanged in front" "$(head -c "$(stat -c %s "$work/menu")" "$m/limine/limine.conf")" "$(<"$work/menu")"
-is "one entry added" "$(grep -c '^/Daily$' "$m/limine/limine.conf")" 1
-is "nothing half copied" "$(cd "$m/daily" && echo *)" "initramfs.img vmlinuz"
+is "one entry added" "$(grep -c '^/Liminal$' "$m/limine/limine.conf")" 1
+is "nothing half copied" "$(cd "$m/liminal" && echo *)" "initramfs.img vmlinuz"
 umount "$m"
 mount -o subvol=@ "${loop}p4" "$m"; mount -o subvol=@home "${loop}p4" "$m/home"
-grep written "$m/var/log/install-daily.log" | awk '{print $3}' | sort -n | awk '{v[NR]=$1} END {print "speed per second, MB/s: lowest " v[1] ", middle " v[int((NR+1)/2)] ", highest " v[NR]}'
-is "no password in the log" "$(grep -c secret "$m/var/log/install-daily.log" || true)" 0
+grep written "$m/var/log/install-liminal.log" | awk '{print $3}' | sort -n | awk '{v[NR]=$1} END {print "speed per second, MB/s: lowest " v[1] ", middle " v[int((NR+1)/2)] ", highest " v[NR]}'
+is "no password in the log" "$(grep -c secret "$m/var/log/install-liminal.log" || true)" 0
 "$here/add-look.sh" "$m"
 # No graphics chip on GitHub's machines: draw in software. Everything else is as installed.
 printf 'WLR_RENDERER_ALLOW_SOFTWARE=1\nLIBGL_ALWAYS_SOFTWARE=1\n' >> "$m/etc/environment"

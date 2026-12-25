@@ -34,7 +34,7 @@ A change to the look is shown to the owner as a picture of the real thing before
 | D9 | Bring the website's character inside (empty states, loaders, tiles) | Gap between Butterfly's expressive site and the restrained OS was the main launch complaint | Owner review |
 | D10 | Sky follows real sunrise and sunset | Daylight wallpaper uses fixed 6.5 and 18.5 hours | Sky matches local sunrise within minutes |
 | D11 | Touchpad first: gestures that follow the fingers from the first start | Owner, 2026-12-25: "so good that you might not want a mouse". See "Touchpad" below | Every row of the table works in one try, five times in a row, and the picture moves with the fingers |
-| D12 | Fingerprint as on a Mac | Owner, 2026-12-25. Draft below; after the first daily | See the draft |
+| D12 | Fingerprint as on a Mac | Owner, 2026-12-25. Draft below; after the first liminal | See the draft |
 | D13 | Our own launcher, written in Quickshell, as calm as Vicinae's compact mode: one field, results only once you type. Vicinae is only the example; it is not shipped | Owner, 2026-12-25 | From key press to a typed letter on screen under 50 ms; nothing but the field before typing |
 | D14 | Mac keys, the same in every window: Super+C, V, X, A, Z, Shift+Z, S, F, T, N, R, and Super+Ctrl+V for the clipboard history | Owner, 2026-12-25: Omarchy's copy and paste keys, "the mac like keybinds essentially". See below | The same keys in kitty, Zen, Strata, Claude and a search field; Super held for a second repeats nothing |
 
@@ -107,5 +107,5 @@ So it goes one level lower: `keyd` (in Arch) changes the keys before the window 
 | Shift+Z | Ctrl+Shift+Z | redo |
 | E, H, M, J, G, W, D, B, K | stay as they are | the owner's keys for windows; W closes the window, as on a Mac |
 
-C, V, X and A come with the first daily, the rest once it is known how to spare the terminal.
+C, V, X and A come with the first liminal, the rest once it is known how to spare the terminal.
 To check first: programs that don't know the older keys (Strata, Claude, ZapFast), and that keyd keeps working after sleep.

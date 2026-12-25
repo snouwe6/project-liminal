@@ -6,7 +6,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(realpath "${1:?folder of the build}") work=$(mktemp -d)
 rm -f "$out/boot.log" "$out/screen.png"; trap 'umount "$work/m" 2>/dev/null || true; rm -rf "$work"' EXIT
-cp --sparse=always "$out/daily.btrfs" "$work/disk"; truncate -s +2G "$work/disk"
+cp --sparse=always "$out/liminal.btrfs" "$work/disk"; truncate -s +2G "$work/disk"
 mkdir "$work/m"; mount -o loop "$work/disk" "$work/m"; btrfs filesystem resize max "$work/m" >/dev/null
 root=$work/m; [ -d "$root/@" ] && root=$root/@
 arch-chroot "$root" useradd -m -G wheel,video,input tester
@@ -34,7 +34,7 @@ grep -ao "TEST .*" "$out/boot.log" | tr -d '\r' || echo "TEST: the machine never
 
 bad=0
 has() { if grep -aqE "TEST $1" "$out/boot.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
-has "umbriel ok"; has "window ok"
+has "umbriel ok"; has "window ok"; has "name: Project Liminal"
 has "failed services: *.?$"; has "not owned by root: *.?$"
 has "tuning: swappiness 180, swap zram0, scheduler lavd, drive kyber, large pages madvise, network bbr"
 has "desktop protected: 1073741824 bytes, umbriel in session.slice"

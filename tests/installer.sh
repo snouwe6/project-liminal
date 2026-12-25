@@ -2,7 +2,7 @@
 # Quick tests of the installer's parts. Needs jq, no root.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd) work=$(mktemp -d) bad=0; trap 'rm -rf "$work"' EXIT
-source "$here/../installer/install-daily"; set +e
+source "$here/../installer/install-liminal"; set +e
 is() { if [[ $2 == "$3" ]]; then echo "ok   $1"; else echo "BAD  $1"; printf '  wanted: %s\n  got:    %s\n' "$3" "$2"; bad=1; fi; }
 
 # The owner's drive, and the stick with Ventoy it is started from.
@@ -11,7 +11,7 @@ esp=c12a7328-f81f-11d2-ba4b-00a0c93ec93b linux=0fc63daf-8483-4772-8e79-3d69d8477
 drive() { echo "{\"blockdevices\":[{\"path\":\"/dev/sda\",\"type\":\"disk\",\"model\":\"Tech\",\"children\":[$(part sda1 536870912 vfat ESP $esp),$(part sda2 249462521856 btrfs nixos $linux),$(part sda3 90194313216 ntfs Windows $ms),$1]},
  {\"path\":\"/dev/sdb\",\"type\":\"disk\",\"model\":\"SanDisk\",\"children\":[$(part sdb1 256025911296 exfat Ventoy $ms),$(part sdb2 33554432 vfat VTOYEFI $ms)]}]}"; }
 is "only the Apple partition" "$(drive "$(part sda4 171898638336 apfs "" $apple)" | targets | cut -f1,2)" "/dev/sda4	/dev/sda"
-is "an earlier Daily" "$(drive "$(part sda4 171898638336 btrfs daily $apple)" | targets | cut -f1,2)" "/dev/sda4	/dev/sda"
+is "an earlier Liminal" "$(drive "$(part sda4 171898638336 btrfs liminal $apple)" | targets | cut -f1,2)" "/dev/sda4	/dev/sda"
 is "not when in use" "$(drive "$(part sda4 171898638336 apfs "" $apple '"/mnt"')" | targets)" ""
 is "not when too small" "$(drive "$(part sda4 9000000000 apfs "" $apple)" | targets)" ""
 is "not another Linux" "$(drive "$(part sda4 171898638336 btrfs home $linux)" | targets)" ""
@@ -23,12 +23,12 @@ cp "$work/limine/limine.conf" "$work/before"
 is "finds the menu" "$(menu_file "$work")" "$work/limine/limine.conf"
 add_entry "$work/limine/limine.conf"
 is "old menu kept in front" "$(head -c "$(stat -c %s "$work/before")" "$work/limine/limine.conf")" "$(cat "$work/before")"
-is "one new entry" "$(grep -c '^/Daily$' "$work/limine/limine.conf")" 1
+is "one new entry" "$(grep -c '^/Liminal$' "$work/limine/limine.conf")" 1
 is "starts on a line of its own" "$(grep -c '^path: boot():/w.efi$' "$work/limine/limine.conf")" 1
-is "copy of the old one" "$(cat "$work/limine/limine.conf.before-daily")" "$(cat "$work/before")"
+is "copy of the old one" "$(cat "$work/limine/limine.conf.before-liminal")" "$(cat "$work/before")"
 cp "$work/limine/limine.conf" "$work/once"; add_entry "$work/limine/limine.conf"
 is "twice changes nothing" "$(cat "$work/limine/limine.conf")" "$(cat "$work/once")"
-is "copy stays the first" "$(cat "$work/limine/limine.conf.before-daily")" "$(cat "$work/before")"
+is "copy stays the first" "$(cat "$work/limine/limine.conf.before-liminal")" "$(cat "$work/before")"
 mkdir -p "$work/EFI/BOOT"; touch "$work/EFI/BOOT/limine.conf"
 is "Limine's own order" "$(menu_file "$work")" "$work/EFI/BOOT/limine.conf"
 

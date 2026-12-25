@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Installs Daily into one partition of a drive that already starts other systems with
-# Limine. It writes that partition, a folder "daily" on the boot partition and one entry
+# Installs Liminal into one partition of a drive that already starts other systems with
+# Limine. It writes that partition, a folder "liminal" on the boot partition and one entry
 # in the boot menu. Nothing else, and the partition table stays as it is.
 set -euo pipefail
 
-files=${FILES:-/run/archiso/bootmnt/daily} log=/run/install-daily.log
+files=${FILES:-/run/archiso/bootmnt/liminal} log=/run/install-liminal.log
 apple=7c3457ef-0000-11aa-aa11-00306543ecac esp=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
 least=$((20 << 30))     # smallest partition worth installing to
 reserve=$((110 << 20))  # stays free on the boot partition: a new NixOS version needs up to 105 MB
@@ -17,14 +17,14 @@ gb() { echo "$((($1 + 500000000) / 1000000000)) GB"; }
 drives() { lsblk -J -b -o PATH,TYPE,SIZE,FSTYPE,LABEL,PARTTYPE,MODEL,MOUNTPOINTS; }
 
 # Reads drives, prints "partition drive bytes model what" for each one we may erase:
-# an Apple partition or an earlier Daily, not in use, on a drive with a boot partition.
+# an Apple partition or an earlier Liminal, not in use, on a drive with a boot partition.
 targets() {
   jq -r --arg apple "$apple" --arg esp "$esp" --argjson least "$least" '
     .blockdevices[] | select(.type == "disk") as $d
     | select(any(.children[]?; .parttype == $esp))
     | .children[] | select(.type == "part" and (has("children") | not) and .size >= $least)
     | select(all(.mountpoints[]; . == null))
-    | (if .fstype == "btrfs" and .label == "daily" then "an earlier Daily"
+    | (if .fstype == "btrfs" and .label == "liminal" then "an earlier Liminal"
        elif .parttype == $apple and (.fstype == "apfs" or .fstype == null) then "Apple (macOS)"
        else empty end) as $what
     | [.path, $d.path, .size, ($d.model // "unknown drive"), $what] | @tsv'
@@ -48,28 +48,28 @@ menu_file() {
 
 # xe: the newer graphics driver, the one the owner's laptop runs with. 46a8 is its chip.
 entry() {
-  local common="root=LABEL=daily rootflags=subvol=@ rw nowatchdog zswap.enabled=0"
+  local common="root=LABEL=liminal rootflags=subvol=@ rw nowatchdog zswap.enabled=0"
   cat <<M
-/Daily
+/Liminal
 comment: installed beside the others
 protocol: linux
-path: boot():/daily/vmlinuz
-module_path: boot():/daily/initramfs.img
+path: boot():/liminal/vmlinuz
+module_path: boot():/liminal/initramfs.img
 cmdline: $common i915.force_probe=!46a8 xe.force_probe=46a8 quiet loglevel=3
 
-/Daily, careful start
+/Liminal, careful start
 comment: older graphics driver, shows what it does
 protocol: linux
-path: boot():/daily/vmlinuz
-module_path: boot():/daily/initramfs.img
+path: boot():/liminal/vmlinuz
+module_path: boot():/liminal/initramfs.img
 cmdline: $common systemd.show_status=1
 M
 }
 
 # Adds the entry at the end of menu $1, so the others keep their place and the default.
 add_entry() {
-  grep -q '^/Daily$' "$1" && return
-  [[ -e $1.before-daily ]] || cp "$1" "$1.before-daily"
+  grep -q '^/Liminal$' "$1" && return
+  [[ -e $1.before-liminal ]] || cp "$1" "$1.before-liminal"
   { cat "$1"; echo; echo; entry; } > "$1.new"
   sync "$1.new"; mv "$1.new" "$1"
 }
@@ -89,9 +89,9 @@ ask() { local answer; read -rp "$(printf '\e[1m%s\e[0m ' "$1")" answer; echo "$a
 # ── Installing ───────────────────────────────────────────────────────────────────────
 write_image() { # partition; shows and logs the speed of every second
   local part=$1 size stat=/sys/class/block/${1##*/}/stat start now before=0 pid
-  size=$(stat -c %s "$files/daily.btrfs")
+  size=$(stat -c %s "$files/liminal.btrfs")
   start=$(awk '{print $7}' "$stat")
-  dd if="$files/daily.btrfs" of="$part" bs=4M iflag=fullblock oflag=direct conv=fsync 2>>"$log" & pid=$!
+  dd if="$files/liminal.btrfs" of="$part" bs=4M iflag=fullblock oflag=direct conv=fsync 2>>"$log" & pid=$!
   while kill -0 $pid 2>/dev/null; do
     sleep 1
     now=$((($(awk '{print $7}' "$stat") - start) * 512))
@@ -106,17 +106,17 @@ main() {
   trap 'umount -R /mnt 2>/dev/null || true' EXIT
   [[ $EUID == 0 ]] || stop "this needs root."
   /lib/ld-linux-x86-64.so.2 --help | grep -q 'x86-64-v3 (supported' ||
-    stop "this processor is too old: Daily needs AVX2, which Intel has had since 2013 and AMD since 2015."
-  [[ -s $files/daily.btrfs ]] || stop "the system image is not on this stick."
+    stop "this processor is too old: Liminal needs AVX2, which Intel has had since 2013 and AMD since 2015."
+  [[ -s $files/liminal.btrfs ]] || stop "the system image is not on this stick."
   # Reads the whole image: finds a damaged stick before anything is erased, and has it in memory for writing.
-  (cd "$files" && sha256sum --quiet -c daily.btrfs.sha256) >>"$log" 2>&1 & checking=$!
+  (cd "$files" && sha256sum --quiet -c liminal.btrfs.sha256) >>"$log" 2>&1 & checking=$!
 
   clear
-  say "\e[1mDaily\e[0m, a first plain version: Umbriel and a terminal.\n"
+  say "\e[1mLiminal\e[0m, a first plain version: Umbriel and a terminal.\n"
   say "It goes into one partition. The other systems on the drive stay.\n"
 
   mapfile -t found < <(drives | targets)
-  ((${#found[@]})) || stop "found no Apple partition and no earlier Daily. This version writes to nothing else."
+  ((${#found[@]})) || stop "found no Apple partition and no earlier Liminal. This version writes to nothing else."
   say "Where to? What is in that partition will be gone.\n"
   for i in "${!found[@]}"; do
     IFS=$'\t' read -r part drive size model what <<<"${found[i]}"
@@ -168,8 +168,8 @@ main() {
   mount -o subvol=@home,noatime,compress=zstd:1 "$part" "$root/home"
   mkdir -p "$root/efi"; mount -o umask=0077 "$boot" "$root/efi"
   cat > "$root/etc/fstab" <<M
-LABEL=daily  /      btrfs  noatime,compress=zstd:1,subvol=/@      0 0
-LABEL=daily  /home  btrfs  noatime,compress=zstd:1,subvol=/@home  0 0
+LABEL=liminal  /      btrfs  noatime,compress=zstd:1,subvol=/@      0 0
+LABEL=liminal  /home  btrfs  noatime,compress=zstd:1,subvol=/@home  0 0
 # Shared with the other systems, so only mounted while a new kernel is copied there.
 UUID=$(blkid -s UUID -o value "$boot")  /efi  vfat  noauto,umask=0077  0 0
 M
@@ -181,10 +181,10 @@ M
   say "Adding it to the boot menu"
   arch-chroot "$root" /etc/initcpio/post/boot-partition >>"$log"
   add_entry "$(menu_file "$root/efi")"
-  install -D -m 600 "$log" "$root/var/log/install-daily.log"
+  install -D -m 600 "$log" "$root/var/log/install-liminal.log"
   sync; umount -R /mnt
 
-  say "\n\e[1mDone.\e[0m Take the stick out after the screen goes dark, and choose Daily in the menu."
+  say "\n\e[1mDone.\e[0m Take the stick out after the screen goes dark, and choose Liminal in the menu."
   ask "Enter to restart:" >/dev/null
   systemctl reboot
 }

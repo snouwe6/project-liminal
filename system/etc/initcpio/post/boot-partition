@@ -4,11 +4,11 @@
 set -euo pipefail
 grep -q '[[:space:]]/efi[[:space:]]' /etc/fstab || exit 0 # not installed yet: the image is being built
 mountpoint -q /efi || { mount /efi; trap 'umount /efi' EXIT; }
-mkdir -p /efi/daily
+mkdir -p /efi/liminal
 # Copy first, rename after: a full partition or a pulled cable leaves the old pair as it was.
-cp /boot/vmlinuz-linux-cachyos /efi/daily/vmlinuz.new
-cp /boot/initramfs-linux-cachyos.img /efi/daily/initramfs.new
-sync -f /efi/daily
-mv /efi/daily/vmlinuz.new /efi/daily/vmlinuz
-mv /efi/daily/initramfs.new /efi/daily/initramfs.img
-sync -f /efi/daily
+cp /boot/vmlinuz-linux-cachyos /efi/liminal/vmlinuz.new
+cp /boot/initramfs-linux-cachyos.img /efi/liminal/initramfs.new
+sync -f /efi/liminal
+mv /efi/liminal/vmlinuz.new /efi/liminal/vmlinuz
+mv /efi/liminal/initramfs.new /efi/liminal/initramfs.img
+sync -f /efi/liminal

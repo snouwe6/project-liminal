@@ -1,6 +1,6 @@
-<img src="docs/media/gallery.webp" width="100%" alt="A gallery wall. A stormy landscape in a gold frame, and beside it a small label: Untitled, 2026. Arch Linux on laptop. A desktop that hangs back, so you can look at the picture.">
+<img src="docs/media/gallery.webp" width="100%" alt="A gallery wall. A stormy landscape in a gold frame, and beside it a small label: Untitled (Liminal), 2026. Arch Linux on laptop. A desktop that hangs back, so you can look at the picture.">
 
-This is an Arch-based system for one laptop, built in the open, and it has no name yet. The wallpaper is the main event. Around it sit a narrow sidebar and a
+Project Liminal is an Arch-based system for one laptop, built in the open. The name is a working title; the real one comes later. The wallpaper is the main event. Around it sit a narrow sidebar and a
 notch that show up when they have something to say and step aside when they don't.
 
 It is **not ready to use**. The base starts and is tested on every change. The desktop is being built now.

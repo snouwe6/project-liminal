@@ -78,7 +78,7 @@ jobs:
         run: echo "key=iso-${{ hashFiles('build/iso.sh', 'iso/**', 'installer/**', 'system/etc/pacman.conf') }}-${{ needs.system.outputs.key }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: kept
-        with: { path: out/daily.iso, key: '${{ steps.key.outputs.key }}' }
+        with: { path: out/liminal.iso, key: '${{ steps.key.outputs.key }}' }
       - uses: actions/cache/restore@v4
         if: steps.kept.outputs.cache-hit != 'true'
         with: { path: out, key: '${{ needs.system.outputs.key }}', fail-on-cache-miss: true }
@@ -87,7 +87,7 @@ jobs:
         run: $arch "$prepare archiso grub; time build/iso.sh out"
       - uses: actions/cache/save@v4
         if: steps.kept.outputs.cache-hit != 'true'
-        with: { path: out/daily.iso, key: '${{ steps.key.outputs.key }}' }
+        with: { path: out/liminal.iso, key: '${{ steps.key.outputs.key }}' }
 
   install:
     needs: iso
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
-        with: { path: out/daily.iso, key: '${{ needs.iso.outputs.key }}', fail-on-cache-miss: true }
+        with: { path: out/liminal.iso, key: '${{ needs.iso.outputs.key }}', fail-on-cache-miss: true }
       - name: Install and start
         run: $arch "$prepare arch-install-scripts btrfs-progs dosfstools python limine edk2-ovmf qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu; time tests/install.sh out"
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,8 @@
+NAME="Liminal"
+PRETTY_NAME="Project Liminal"
+ID=liminal
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;241;221;155"
+HOME_URL="https://github.com/snouwe6/project-liminal"
+BUG_REPORT_URL="https://github.com/snouwe6/project-liminal/issues"
