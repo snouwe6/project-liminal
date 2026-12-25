@@ -15,11 +15,12 @@ web; a test that failed first; the small things; pictures looked at; what was le
 | [ ] 8 | **Installer with a face**: the drawn screens on top of the tested engine, choices, Wi-Fi | the same installation test, driven through the windows |
 | [ ] 9 | **From power button to desktop in one look**: boot menu, start-up picture, login | pictures of each step, no flash and no change of style between them |
 | [ ] 10 | **Wallpapers**: from the collection on GitHub, sorted better | sorted by what they show and by colour and brightness, found by typing |
+| [ ] 10b | **Character**: one set of materials and colours taken from the wallpaper, in buttons, cursors, windows, terminal and boot; the repository's front page with pictures of the real thing | pictures of three very different wallpapers |
 | [ ] 11 | **Other computers**: AMD and NVIDIA graphics, no AVX2, whole drive | installation test with an empty drive; the installer says clearly what does not fit |
 | [ ] 12 | **Hand over**: ISO as a download, a short guide, what is not proven | the owner's checklist is complete |
 
 ## Rules for unattended work
-Stop at 50 % of the weekly limit. No admin windows, nothing erased, no new access keys, nothing published outside the private repository. What needs the owner is
+Stop at 75 % of the weekly limit. Push after every finished piece. No admin windows, nothing erased, no new access keys, nothing published outside the private repository. What needs the owner is
 collected under "For the owner".
 
 ## Notch

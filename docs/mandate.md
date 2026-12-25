@@ -4,7 +4,7 @@ Their own words, only shortened where marked. Everything is measured against thi
 
 > You can choose between two modes: solid black notch, like the color of the edge of my screen. Try to find the color online if possible. Or glass mockup or
 > the same color as the notch in Pond's interface. [...] I'm allowing you to continue unattended until you have a full-fledged ISO or until Weekly limits
-> reach 50%. For the full-fledged ISO, that includes the installer UI, pre-installed packages, replug, and or rather, immortal and its accompanying
+> reach 50% [raised the same night, see below]. For the full-fledged ISO, that includes the installer UI, pre-installed packages, replug, and or rather, immortal and its accompanying
 > ram-tender, improvements to be made on that as well, and use available notch repos for helping with the notch as well. Wallpapers will be pulled from the
 > installer when the option is selected, so they'll be added to the collection, which means we also need better wallpaper sorting. Also work on the Pond shell
 > until everything is to our liking. By default, it's quite minimal and not as. Contextual as I'd like, so work on it until it feels like a fully fledged
@@ -34,3 +34,6 @@ Their own words, only shortened where marked. Everything is measured against thi
 - "Customizability is key. Give the user choice, whether that be in the installer or in the live system."
 - "Turn that into a skill if it needs to be, whilst cleaning up other skills and code."
 - "No shallow or half-done work is acceptable." "Always search the other repos for inspiration on what to do when you're lost."
+- "The weekly limit can be raised to 60 to 75%. Push to GitHub constantly. Keep code clean and readable. Comments clean and readable. Customize the GitHub page
+  so it actually looks really good and decent. I'll come up with an ISO name later. Don't half ass things. Not the GitHub repo. Not the code. Nothing. Include
+  pictures, etc, and stylize this ISO. It has to have character. Color-linked buttons, materials, etc."
