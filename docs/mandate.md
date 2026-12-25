@@ -1,0 +1,36 @@
+# What the owner asked for, 2026-12-26
+
+Their own words, only shortened where marked. Everything is measured against this. Read it at the start of every session.
+
+> You can choose between two modes: solid black notch, like the color of the edge of my screen. Try to find the color online if possible. Or glass mockup or
+> the same color as the notch in Pond's interface. [...] I'm allowing you to continue unattended until you have a full-fledged ISO or until Weekly limits
+> reach 50%. For the full-fledged ISO, that includes the installer UI, pre-installed packages, replug, and or rather, immortal and its accompanying
+> ram-tender, improvements to be made on that as well, and use available notch repos for helping with the notch as well. Wallpapers will be pulled from the
+> installer when the option is selected, so they'll be added to the collection, which means we also need better wallpaper sorting. Also work on the Pond shell
+> until everything is to our liking. By default, it's quite minimal and not as. Contextual as I'd like, so work on it until it feels like a fully fledged
+> uni shell.
+>
+> We'll also work on the boot, bootloader, boot menu, theme, bootloader theme. We'll work on everything from the ground up.
+
+## The five rules
+1. **Simple and readable.** "Keep the system as simple and code readable as possible [...] as minimal while still having as many choices the user can select."
+2. **The desktop is a showcase.** "It should look beautiful while still remaining functional."
+3. **Little things first, and always look at the others.** "Whenever you're adding a new feature [...] work on the little things and build up to the bigger
+   feature. And always, and I mean always, check the web and every other repo deeply for how it handles this feature. From how it handles it to how the user
+   interacts with it to how it interacts with other apps. Never go into a feature shallow and then leave it half done. Every choice made must be reflected in
+   how it's presented in the app. Things from tiny cursors to window animations."
+4. **Loops and heavy optimization.** "No lines of code are overcomplicated for no reason. Things do what they need to, and they should do it well, and
+   everything should feel universal and integrated into each other."
+5. **Proven sources are the truth.** "The InfoVault and other repos and source of sources that have proven working methods are the source of truth, but you
+   can also use them to create your own ideas."
+
+## Also
+- "Tailor everything for this specific laptop: kernel tweaks, RAM tweaks, etc., P and E Core tweaks. Everything from pre-installed packages to subshells to
+  selectable optional packages", "whilst tailoring it for other computers as well."
+- "Always look at the three main repos Omarchy, Ryoku, and Pond Interface, and keep CacheOS as the second to look in because its gaming and optimizations are
+  also very important. Include its repos for the AVX2 builds."
+- "Follow the same type of structure that Omarchy and Ryoku uses in its GitHub."
+- "The terminal is the heart of the entire system. That doesn't mean that you're forced to use it."
+- "Customizability is key. Give the user choice, whether that be in the installer or in the live system."
+- "Turn that into a skill if it needs to be, whilst cleaning up other skills and code."
+- "No shallow or half-done work is acceptable." "Always search the other repos for inspiration on what to do when you're lost."

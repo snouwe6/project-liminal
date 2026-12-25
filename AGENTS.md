@@ -13,6 +13,8 @@ Read these first, in order:
 
 ## Rules
 
+**First read [docs/mandate.md](docs/mandate.md)**: what the owner wants, and their five rules.
+
 1. **Research before every change.** Always look at how Omarchy does it: many
    people use it, and it gets the small things right. Before a phase, a change or even a small
    feature, search the web and GitHub for existing implementations and
