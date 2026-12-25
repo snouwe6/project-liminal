@@ -73,6 +73,8 @@ class Machine:
                 self.at += found.end()
                 return found
             if time.time() > end or self.qemu.poll() is not None:
+                if self.qemu.poll() is None:
+                    self.photo(self.log.name + ".png")
                 raise SystemExit(f"BAD  waited {seconds} s for: {pattern}\n--- last words\n{self.seen[-1500:]}")
             self._read()
 

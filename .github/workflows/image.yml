@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # for the draft with the ISO
 
 concurrency:
   group: image-${{ github.ref }}
@@ -59,12 +59,39 @@ jobs:
       - name: Quick tests of the installer
         run: bash image/test/installer.sh
 
+      - uses: actions/cache/restore@v4
+        id: iso
+        with:
+          path: out/daily.iso
+          key: iso-${{ hashFiles('image/build-iso.sh', 'image/iso/**') }}-${{ steps.kept.outputs.cache-primary-key }}
+
       - name: Put it on an ISO
+        if: steps.iso.outputs.cache-hit != 'true'
         run: |
           docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -euo pipefail -c '
             pacman-key --init && pacman-key --populate archlinux
             pacman -Syu --noconfirm --needed archiso grub >/dev/null
             time image/build-iso.sh out'
+
+      - uses: actions/cache/save@v4
+        if: steps.iso.outputs.cache-hit != 'true'
+        with:
+          path: out/daily.iso
+          key: ${{ steps.iso.outputs.cache-primary-key }}
+
+      # A draft: only the owner sees it. A file there must stay under 2 GiB, so it comes in parts:
+      #   cat daily.iso.* > daily.iso && sha256sum -c daily.iso.sha256
+      - name: Keep the ISO for testing
+        if: steps.iso.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          sha256sum daily.iso > daily.iso.sha256
+          split -b 1900M -d daily.iso daily.iso.
+          tag=untested-$(date +%Y%m%d-%H%M)
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --draft --title "$tag" --notes "Commit $GITHUB_SHA. Not tested yet." daily.iso.0? daily.iso.sha256
+          rm daily.iso.0?
 
       - name: Install from it beside other systems, and start that
         run: |
