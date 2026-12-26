@@ -232,7 +232,7 @@ undo() {
 }
 
 main() {
-  local found part drive size model what boot name password again tz free need checking i line root words sure own='' gap='' at other
+  local found part drive size model what boot name password again tz parts free need checking i line root words sure own='' gap='' at other wants=''
   trap undo EXIT
   [[ $EUID == 0 ]] || stop "this needs root."
   /lib/ld-linux-x86-64.so.2 --help | grep -q 'x86-64-v3 (supported' ||
@@ -272,6 +272,8 @@ main() {
     free=$(($(df -B1 --output=avail /mnt | tail -1)))
     need=$((2 * $(<"$files/boot-size"))) # this system's kernel and the one before it
     umount /mnt
+    # The start-up image also carries a graphics chip's firmware.
+    [[ ! $(/usr/lib/liminal/drivers find) == *graphics* ]] || need=$((need + (300 << 20)))
     ((free >= need + reserve)) || stop "the boot partition has $((free >> 20)) MB free, $(((need + reserve) >> 20)) MB are needed. Nothing was changed."
   fi
 
@@ -284,6 +286,15 @@ main() {
     say "Empty, or not the same twice."
   done
   until tz=$(zone "$(ask "Nearest big city, for the time (or UTC):")"); [[ -n $tz ]]; do say "Not in the list. Try a bigger one."; done
+
+  # Only what this computer has and the image lacks. On the computer it was made for: nothing.
+  parts=$(/usr/lib/liminal/drivers find)
+  if [[ $parts ]]; then
+    say "\nThis computer has parts that need more than the system brings:"
+    say "$(cut -f1 <<<"$parts" | sed 's/^/  /')"
+    say "What they need is free and on this stick. Without it they may not work."
+    [[ $(ask "Put it in? [Y/n]") == [nN]* ]] || wants=$(cut -f2 <<<"$parts" | tr '\n' ' ')
+  fi
 
   say "\nChecking the stick ..."
   wait "$checking" || stop "the image on this stick is damaged. Copy it again. Nothing was changed."
@@ -341,6 +352,16 @@ M
 
   # Every machine makes its own key to trust the package sources with.
   arch-chroot "$root" bash -c 'pacman-key --init && pacman-key --populate archlinux cachyos' >>"$log" 2>&1
+
+  if [[ $wants ]]; then
+    say "Putting in what this computer needs"
+    mount --bind "$files/drivers" "$root/mnt"
+    # shellcheck disable=SC2086 # one word for each package
+    arch-chroot "$root" pacman --config /mnt/pacman.conf -Sy --noconfirm $wants >>"$log" 2>&1 ||
+      say "That did not work; everything else goes on. Details afterwards: /var/log/install-liminal.log"
+    umount "$root/mnt"; rm -f "$root"/var/lib/pacman/sync/drivers.*
+    arch-chroot "$root" mkinitcpio -P >>"$log" 2>&1
+  fi
 
   say "Adding it to the boot menu"
   arch-chroot "$root" /etc/initcpio/post/boot-partition >>"$log"

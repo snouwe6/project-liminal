@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# What this computer needs beyond the image, which has the drivers of the laptop it was made on.
+#   drivers find   a line for each part found: what it is, a tab, its packages
+#   drivers all    every package it could ask for; build/image.sh puts them on the stick, because
+#                  Wi-Fi without its firmware can't fetch its firmware
+set -euo pipefail
+
+amd="linux-firmware-amdgpu linux-firmware-radeon vulkan-radeon"
+# NVIDIA's own driver is not free to hand on and comes from the net later; until then nouveau.
+nvidia="linux-firmware-nvidia vulkan-nouveau"
+
+find_parts() {
+  if grep -qs AuthenticAMD "${CPU:-/proc/cpuinfo}"; then printf 'AMD processor\tamd-ucode\n'; fi
+  local at
+  for at in "${PCI:-/sys/bus/pci/devices}"/*; do
+    # The first two digits of the class: 03 draws, 02 is a network.
+    case "$(cut -c3-4 "$at/class" 2>/dev/null) $(cat "$at/vendor" 2>/dev/null)" in
+      "03 0x1002") printf 'AMD graphics\t%s\n' "$amd" ;;
+      "03 0x10de") printf 'NVIDIA graphics\t%s\n' "$nvidia" ;;
+      "02 0x14c3") printf 'MediaTek Wi-Fi\tlinux-firmware-mediatek\n' ;;
+      "02 0x168c" | "02 0x17cb") printf 'Qualcomm Wi-Fi\tlinux-firmware-atheros\n' ;;
+      "02 0x14e4") printf 'Broadcom Wi-Fi\tlinux-firmware-broadcom\n' ;;
+    esac
+  done
+}
+
+case "${1:-find}" in
+  find) find_parts | awk '!seen[$0]++' ;;
+  all) echo "amd-ucode $amd $nvidia linux-firmware-mediatek linux-firmware-atheros linux-firmware-broadcom" ;;
+esac

@@ -38,9 +38,9 @@ def serial(drive):
 
 class Machine:
     """Drives hang on USB, as on the laptop. The first one is started from, unless first is False:
-    then the firmware decides, from what it remembers in the file firmware."""
+    then the firmware decides, from what it remembers in the file firmware. maker: who the processor says it is from."""
 
-    def __init__(self, *drives, log, serial_login=False, firmware=None, first=True):
+    def __init__(self, *drives, log, serial_login=False, firmware=None, first=True, maker=None):
         self.dir, self.drives = tempfile.mkdtemp(), drives
         self.log, self.seen, self.rest, self.at = open(log, "wb"), "", "", 0
         firmware = firmware or f"{self.dir}/vars"
@@ -53,7 +53,7 @@ class Machine:
                "-chardev", f"socket,id=s,path={self.dir}/serial,server=on,wait=off", "-serial", "chardev:s",
                "-qmp", f"unix:{self.dir}/qmp,server=on,wait=off", "-no-reboot"]
         if os.access("/dev/kvm", os.W_OK):
-            cmd += ["-enable-kvm", "-cpu", "host"]
+            cmd += ["-enable-kvm", "-cpu", "host" + (f",vendor={maker}" if maker else "")]
         for i, drive in enumerate(drives):
             cmd += ["-blockdev", f"driver=raw,node-name=d{i},file.driver=file,file.filename={drive}",
                     "-device", f"usb-storage,id=usb{i},drive=d{i},serial={serial(drive)}" + (f",bootindex={i}" if first else "")]

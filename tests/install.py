@@ -29,7 +29,8 @@ step, iso, disk, out, *firmware = sys.argv[1:]
 firmware = firmware[0] if firmware else None
 if step in OFFERED:
     name = "" if step == "install" else "-" + step
-    m = Machine(iso, disk, log=f"{out}/install{name}.log", serial_login=True, firmware=firmware)
+    m = Machine(iso, disk, log=f"{out}/install{name}.log", serial_login=True, firmware=firmware,
+                maker="AuthenticAMD" if step == "whole" else None)
     try:
         if "Stopped" in m.expect(r"Where to\?|Stopped:.*", 240).group(0):
             why(m)
@@ -49,6 +50,11 @@ if step in OFFERED:
         m.expect("Password:", 10); m.say("zebra71")
         m.expect("Once more:", 10); m.say("zebra71")
         m.expect("big city", 10); m.say("paris")
+        # GitHub's machines have processors of either kind; one of the ways always has AMD's.
+        asked = m.expect(r"Put it in\?|Checking the stick", 20).group(0) == "Put it in?"
+        assert asked or step != "whole", "BAD  the AMD processor was not found"
+        if asked:
+            m.say("")
         m.expect(f"Type {SURE[step]} to", 240); m.say(SURE[step])
         begin = time.time()
         m.expect("Setting it up", 600)

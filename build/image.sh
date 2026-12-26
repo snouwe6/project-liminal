@@ -42,6 +42,19 @@ systemctl enable immortal.service immortal-report.path NetworkManager bluetooth 
 passwd -l root >/dev/null # Arch ships root without a password: anyone could sign in
 mkinitcpio -P
 IN
+# What other computers need, for the stick: with everything it depends on that is not in the
+# image, from the same day, as a package source of its own.
+mkdir "$work/drivers"
+# shellcheck disable=SC2046 # one word for each package
+pacman --root "$root" --config "$repo/system/etc/pacman.conf" --cachedir "$work/drivers" -Sw --noconfirm $("$repo/system/usr/lib/liminal/drivers" all)
+rm -f "$work"/drivers/*.sig
+repo-add -q "$work/drivers/drivers.db.tar.gz" "$work"/drivers/*.pkg.tar.zst
+rm -rf "$out/drivers"; mkdir "$out/drivers"; cp "$work"/drivers/*.pkg.tar.zst "$out/drivers/"
+cp "$work/drivers/drivers.db.tar.gz" "$out/drivers/drivers.db"
+# Every package was checked with its key just now; the list has their checksums, and the
+# installer checks the list.
+printf '[options]\nArchitecture = x86_64 x86_64_v3\nSigLevel = Never\n[drivers]\nServer = file:///mnt\n' > "$out/drivers/pacman.conf"
+
 rm -rf "$root"/var/cache/pacman/pkg/* "$root"/var/log/* "$root"/etc/machine-id
 touch "$root/etc/machine-id" # empty: the first start makes one
 
@@ -56,5 +69,6 @@ mb() { echo "$(($1 >> 20)) MB"; }
   echo "packages    $(wc -l < "$out/packages.txt"), $(grep -c '_v3\|\.1$' "$out/packages.txt" || true) built by CachyOS"
   echo "files       $(du -sxm "$root" | cut -f1) MB"
   echo "image       $(mb "$(stat -c %s "$out/liminal.btrfs")")"
+  echo "drivers     $(du -sm "$out/drivers" | cut -f1) MB beside it, for other computers"
   echo "boot files  $(mb "$(<"$out/boot-size")")"
 } | tee "$out/size.txt"

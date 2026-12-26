@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: git ls-files -z | xargs -0 grep -slZE '^#!.*\bbash' | xargs -0 shellcheck -S warning
-      - run: bash tests/installer.sh && bash tests/update.sh && bash tests/sign-in.sh
+      - run: bash tests/installer.sh && bash tests/update.sh && bash tests/sign-in.sh && bash tests/drivers.sh
       - run: node tests/search.mjs && node tests/pull.mjs && node tests/admin.mjs
 
   packages:
@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: key
-        run: echo "key=iso-${{ hashFiles('build/iso.sh', 'iso/**', 'installer/**', 'system/etc/pacman.conf') }}-${{ needs.system.outputs.key }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=iso-${{ hashFiles('build/iso.sh', 'iso/**', 'installer/**', 'system/etc/pacman.conf', 'system/usr/lib/liminal/drivers') }}-${{ needs.system.outputs.key }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: kept
         with: { path: out/liminal.iso, key: '${{ steps.key.outputs.key }}' }

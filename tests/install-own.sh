@@ -39,6 +39,10 @@ if [[ $way == beside ]]; then
 fi
 mount -o subvol=@ "${loop}p$n" "$m"
 cp "$m/var/log/install-liminal.log" "$out/install-$way-inside.log"
+if [[ $way == whole ]]; then
+  is "what the AMD processor needs was put in" "$([ -s "$m/boot/amd-ucode.img" ] && echo yes)" yes
+  is "nothing of the stick's package list stays" "$(find "$m/var/lib/pacman/sync" -name 'drivers*')" ""
+fi
 "$here/add-look.sh" "$m"
 cat > "$m/usr/local/bin/look" <<'L'
 #!/bin/bash
