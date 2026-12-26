@@ -74,6 +74,8 @@ else:
         m.expect("TEST lock closed", 40); time.sleep(2)
         m.photo(f"{out}/lock.png")
         m.press("zebra71\n"); m.expect("TEST lock open", 40)
+        m.expect("TEST pull me", 60); m.pull_out(45)
+        m.expect("TEST pulled:", 90)
         m.expect("TEST done", 120)
         m.photo(f"{out}/installed.png")
     finally:

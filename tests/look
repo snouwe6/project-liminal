@@ -26,7 +26,7 @@ say "failed services: $(systemctl --failed --no-legend --plain | cut -d' ' -f1 |
 say "not owned by root: $(find / /etc /usr /var -xdev -maxdepth 1 ! -user root | head -5 | tr '\n' ' ')"
 for i in $(seq 20); do [ -s /sys/kernel/sched_ext/root/ops ] && break; sleep 1; done
 say "scheduler after $i s: $(systemctl is-active scx_loader), $(journalctl -b -u scx_loader -o cat --no-pager | tail -4 | tr '\n' '|')"
-drive=$(lsblk -ndo PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')"); drive=${drive:-vda}
+drive=$(lsblk -nsro NAME,TYPE "$(findmnt -no SOURCE / | sed 's/\[.*//')" | awk '$2 == "disk" {print $1; exit}'); drive=${drive:-vda}
 say "name: $(. /etc/os-release && echo "$PRETTY_NAME")"
 say "tuning: swappiness $(sysctl -n vm.swappiness), swap $(swapon --noheadings --show=NAME | xargs basename -a), scheduler $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null | cut -d_ -f1), drive $(sed 's/.*\[\(.*\)\].*/\1/' "/sys/block/$drive/queue/scheduler"), large pages $(sed 's/.*\[\(.*\)\].*/\1/' /sys/kernel/mm/transparent_hugepage/enabled), network $(sysctl -n net.ipv4.tcp_congestion_control)"
 say "desktop protected: $(cat "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/session.slice/memory.min" 2>/dev/null) bytes, umbriel in $(sed 's|.*/user@1000.service/||' "/proc/$(pgrep -xo umbriel)/cgroup")"
@@ -96,6 +96,32 @@ if [[ $(passwd -S tester) == "tester P"* ]]; then
   say "lock closed: $(locked isSecure)"
   for _ in $(seq 40); do [ "$(locked isLocked)" = false ] && break; sleep 0.5; done
   say "lock open: $(locked isLocked)"
+fi
+# The drive is pulled out while something writes to it, and comes back after 45 seconds.
+if grep -q " immortal=\|^immortal=" /proc/cmdline; then
+  say "immortal: $(immortal | head -1)"
+  say "mounted from: $(findmnt -no SOURCE / /home | tr '\n' ' ')"
+  cat > /run/writer.py <<'P'
+import hashlib, os
+sums, n = open("/run/sums", "w"), 0
+with open("/home/data", "wb") as data:
+    while not os.path.exists("/run/stop"):
+        block = os.urandom(65536); data.write(block); data.flush(); os.fsync(data.fileno())
+        n += 1; print(hashlib.sha256(block).hexdigest(), file=sums, flush=True)
+P
+  python3 /run/writer.py & writer=$!
+  sleep 3; say "pull me"
+  for _ in $(seq 240); do dmesg | grep -q "immortal: back on" && break; read -rt 0.5 <> <(:); done
+  sleep 3; touch /run/stop; wait $writer; echo 3 > /proc/sys/vm/drop_caches
+  good=$(python3 -c "import hashlib
+d, s = open('/home/data', 'rb'), open('/run/sums').read().split()
+print(len(s) if all(hashlib.sha256(d.read(65536)).hexdigest() == x for x in s) else 'BROKEN')")
+  for _ in $(seq 20); do ls /var/log/immortal/*.txt >/dev/null 2>&1 && break; sleep 0.5; done
+  say "its report: $(immortal history | tr '\n' ' ')"
+  say "drive errors: $(btrfs device stats / | awk '{n += $2} END {print n + 0}')"
+  say "after the pull: $(dmesg | grep -o "immortal: .*" | tail -3 | tr '\n' '|')"
+  say "pulled: $good blocks good, desktop $(timeout 3 runuser -u tester -- umbriel subscribe outputs | head -1 | grep -c enabled)"
+  rm -f /home/data
 fi
 [ -f /usr/local/bin/look-last ] && . /usr/local/bin/look-last
 say "left of the sign-in screen at the end: $(leftover)"

@@ -1,0 +1,15 @@
+# The system waits when its USB drive is pulled out, and goes on when it is back.
+# Asleep unless the boot menu says immortal=; the installer writes that for USB drives only.
+pkgname=immortal
+pkgver=0.1.r20261226
+pkgrel=1
+_commit=08d9f8d95e8a4b26fc212c1c0acc499949ba5f25
+arch=(x86_64)
+url="https://github.com/snouwe6/immortal"
+license=(MIT)
+depends=(multipath-tools busybox device-mapper pipewire)
+makedepends=(git)
+source=("git+$url.git#commit=$_commit")
+sha256sums=(SKIP) # the commit is the checksum
+
+package() { immortal/arch/install.sh "$pkgdir"; }

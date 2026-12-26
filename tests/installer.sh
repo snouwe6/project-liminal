@@ -23,13 +23,20 @@ is "its boot partition" "$(drive "$(part sda4 171898638336 apfs "" $apple)" | bo
 mkdir -p "$work/limine"; printf 'timeout: 4\nremember_last_entry: yes\n/NixOS\n//Version 1\nprotocol: linux\npath: boot():/k\n/Windows\nprotocol: efi\npath: boot():/w.efi' > "$work/limine/limine.conf"
 cp "$work/limine/limine.conf" "$work/before"
 is "finds the menu" "$(menu_file "$work")" "$work/limine/limine.conf"
-add_entry "$work/limine/limine.conf"
+usb=$'ID_BUS=usb\nID_SERIAL=Maker_Disk_0123-0:0\nID_SERIAL_SHORT=0123' plain="root=LABEL=liminal nompath"
+waits="immortal=Maker_Disk_0123-0:0 root=/dev/mapper/system-part4 dont_del_part_nodes"
+is "a USB drive may be pulled out" "$(root_words /dev/sda4 <<<"$usb")" "$waits"
+is "a built-in drive starts plainly" "$(root_words /dev/nvme0n1p4 <<<$'ID_BUS=nvme\nID_SERIAL=x\nID_SERIAL_SHORT=x')" "$plain"
+is "so does one without a number of its own" "$(root_words /dev/sda4 <<<$'ID_BUS=usb\nID_SERIAL=Maker_Disk')" "$plain"
+add_entry "$work/limine/limine.conf" "$waits"
+is "the normal start and the earlier system wait" "$(grep -c "^cmdline: $waits " "$work/limine/limine.conf")" 2
+is "the careful start does not" "$(grep -A7 'careful start$' "$work/limine/limine.conf" | grep -c "^cmdline: $plain ")" 1
 is "old menu kept in front" "$(head -c "$(stat -c %s "$work/before")" "$work/limine/limine.conf")" "$(cat "$work/before")"
 is "one new entry" "$(grep -c '^/Liminal$' "$work/limine/limine.conf")" 1
 is "the way back starts the earlier system" "$(grep -A5 '^/Liminal, before' "$work/limine/limine.conf" | grep -cE 'before-vmlinuz|before-initramfs|subvol=@before ')" 3
 is "starts on a line of its own" "$(grep -c '^path: boot():/w.efi$' "$work/limine/limine.conf")" 1
 is "copy of the old one" "$(cat "$work/limine/limine.conf.before-liminal")" "$(cat "$work/before")"
-cp "$work/limine/limine.conf" "$work/once"; add_entry "$work/limine/limine.conf"
+cp "$work/limine/limine.conf" "$work/once"; add_entry "$work/limine/limine.conf" "$waits"
 is "twice changes nothing" "$(cat "$work/limine/limine.conf")" "$(cat "$work/once")"
 is "copy stays the first" "$(cat "$work/limine/limine.conf.before-liminal")" "$(cat "$work/before")"
 mkdir -p "$work/EFI/BOOT"; touch "$work/EFI/BOOT/limine.conf"

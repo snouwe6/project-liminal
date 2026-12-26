@@ -44,8 +44,8 @@ class Machine:
         if os.access("/dev/kvm", os.W_OK):
             cmd += ["-enable-kvm", "-cpu", "host"]
         for i, drive in enumerate(drives):
-            cmd += ["-drive", f"if=none,id=d{i},format=raw,file={drive}",
-                    "-device", f"usb-storage,drive=d{i},bootindex={i}"]
+            cmd += ["-blockdev", f"driver=raw,node-name=d{i},file.driver=file,file.filename={drive}",
+                    "-device", f"usb-storage,id=usb{i},drive=d{i},serial=DRIVE{i},bootindex={i}"]
         if serial_login:  # systemd starts a login on the serial line when asked like this
             cmd += ["-smbios", "type=11,value=io.systemd.credential:getty.ttys.serial=ttyS0"]
         self.qemu = subprocess.Popen(cmd)
@@ -108,6 +108,14 @@ class Machine:
         for c in text:
             self.command("send-key", keys=[{"type": "qcode", "data": KEYS.get(c, c)}])
             time.sleep(0.08)
+
+    def pull_out(self, seconds, i=0):
+        """Takes drive i away and gives it back."""
+        self.command("device_del", id=f"usb{i}")
+        time.sleep(seconds)
+        answer = self.command("device_add", driver="usb-storage", id=f"usb{i}", drive=f"d{i}", serial=f"DRIVE{i}")
+        if "error" in answer:
+            raise SystemExit(f"BAD  the drive did not go back in: {answer}")
 
     def photo(self, path):
         self.command("screendump", filename=path, format="png")

@@ -47,9 +47,23 @@ menu_file() {
   return 1
 }
 
+# How the kernel finds partition $1, from what udev says about its drive. A drive on a cable gets
+# the layer that waits when it is pulled out (Immortal), if it can be told from others of its kind.
+root_words() {
+  local id='' bus='' short='' key value
+  while IFS='=' read -r key value; do
+    case $key in ID_SERIAL) id=$value ;; ID_BUS) bus=$value ;; ID_SERIAL_SHORT) short=$value ;; esac
+  done
+  if [[ $bus == usb && -n $short && -n $id && $id != *[[:space:]\"]* ]]; then
+    echo "immortal=$id root=/dev/mapper/system-part${1##*[!0-9]} dont_del_part_nodes"
+  else
+    echo "root=LABEL=liminal nompath"
+  fi
+}
+
 # xe: the newer graphics driver, the one the owner's laptop runs with. 46a8 is its chip.
-entry() {
-  local common="root=LABEL=liminal rw nowatchdog zswap.enabled=0"
+entry() { # what root_words said
+  local common="rw nowatchdog zswap.enabled=0"
   local laptop="i915.force_probe=!46a8 xe.force_probe=46a8 quiet loglevel=3"
   cat <<M
 /Liminal
@@ -57,29 +71,29 @@ comment: installed beside the others
 protocol: linux
 path: boot():/liminal/vmlinuz
 module_path: boot():/liminal/initramfs.img
-cmdline: $common rootflags=subvol=@ $laptop
+cmdline: $1 $common rootflags=subvol=@ $laptop
 
 /Liminal, careful start
-comment: older graphics driver, shows what it does
+comment: older graphics driver, the plain drive, shows what it does
 protocol: linux
 path: boot():/liminal/vmlinuz
 module_path: boot():/liminal/initramfs.img
-cmdline: $common rootflags=subvol=@ systemd.show_status=1
+cmdline: root=LABEL=liminal nompath $common rootflags=subvol=@ systemd.show_status=1
 
 /Liminal, before the last update
 comment: the earlier system; your files are the same
 protocol: linux
 path: boot():/liminal/before-vmlinuz
 module_path: boot():/liminal/before-initramfs.img
-cmdline: $common rootflags=subvol=@before $laptop
+cmdline: $1 $common rootflags=subvol=@before $laptop
 M
 }
 
-# Adds the entry at the end of menu $1, so the others keep their place and the default.
+# Adds the entry with root words $2 at the end of menu $1, so the others keep their place and the default.
 add_entry() {
   grep -q '^/Liminal$' "$1" && return
   [[ -e $1.before-liminal ]] || cp "$1" "$1.before-liminal"
-  { cat "$1"; echo; echo; entry; } > "$1.new"
+  { cat "$1"; echo; echo; entry "$2"; } > "$1.new"
   sync "$1.new"; mv "$1.new" "$1"
 }
 
@@ -111,7 +125,7 @@ write_image() { # partition; shows and logs the speed of every second
 }
 
 main() {
-  local found part drive size model what boot name password again tz free need checking i line root
+  local found part drive size model what boot name password again tz free need checking i line root words
   trap 'umount -R /mnt 2>/dev/null || true' EXIT
   [[ $EUID == 0 ]] || stop "this needs root."
   /lib/ld-linux-x86-64.so.2 --help | grep -q 'x86-64-v3 (supported' ||
@@ -194,7 +208,9 @@ M
   say "Adding it to the boot menu"
   arch-chroot "$root" /etc/initcpio/post/boot-partition >>"$log"
   arch-chroot "$root" /usr/lib/liminal/before keep >>"$log"
-  add_entry "$(menu_file "$root/efi")"
+  words=$(udevadm info -q property "$drive" | root_words "$part")
+  add_entry "$(menu_file "$root/efi")" "$words"
+  [[ $words != immortal=* ]] || say "This drive hangs on a cable: pulled out by accident, the system waits for it."
   install -D -m 600 "$log" "$root/var/log/install-liminal.log"
   sync; umount -R /mnt
 
