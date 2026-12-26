@@ -19,6 +19,20 @@ is "not another Linux" "$(drive "$(part sda4 171898638336 btrfs home $linux)" | 
 is "lsblk hangs partitions under their drive" "$(drives | jq '[.blockdevices[] | select(.type == "part")] | length')" 0
 is "its boot partition" "$(drive "$(part sda4 171898638336 apfs "" $apple)" | boot_partition /dev/sda)" "/dev/sda1"
 
+# Whole drives: never the stick, never one that is in use in any way.
+disk() { printf '{"blockdevices":[{"path":"/dev/nvme0n1","type":"disk","size":%s,"model":"Quick","mountpoints":[null]%s}]}' "$1" "${2:+,\"children\":[$2]}"; }
+big=500107862016
+is "an empty drive" "$(disk $big | whole_drives)" "/dev/nvme0n1	/dev/nvme0n1	$big	Quick	empty"
+is "says what is on it" "$(disk $big "$(part nvme0n1p1 1000 vfat ESP $esp),$(part nvme0n1p2 $big ntfs Windows $ms),$(part nvme0n1p3 $big ext4 "" $linux)" | whole_drives | cut -f5)" "ESP, Windows, ext4"
+is "not when one partition is mounted" "$(disk $big "$(part nvme0n1p1 $big ext4 "" $linux '"/run/archiso/bootmnt"')" | whole_drives)" ""
+is "not the stick with Ventoy, whose image is mounted from a layer above" "$(disk $big '{"path":"/dev/nvme0n1p1","type":"part","size":9,"mountpoints":[null],"children":[{"path":"/dev/mapper/ventoy","type":"dm","mountpoints":["/run/archiso/bootmnt"]}]}' | whole_drives)" ""
+is "not a drive that is mounted itself" "$(disk $big | sed 's/\[null\]/["[SWAP]"]/' | whole_drives)" ""
+is "not a small one" "$(disk 9000000000 | whole_drives)" ""
+is "partition 2 of a drive" "$(nth /dev/sda 2) $(nth /dev/nvme0n1 2) $(nth /dev/mmcblk0 1)" "/dev/sda2 /dev/nvme0n1p2 /dev/mmcblk0p1"
+mkdir -p "$work/own"; echo limine > "$work/BOOTX64.EFI"; LIMINE=$work bring_limine "$work/own"
+is "its own Limine, where every computer looks" "$(cat "$work/own/EFI/BOOT/BOOTX64.EFI")" limine
+is "and a menu to add to" "$(menu_file "$work/own")" "$work/own/limine/limine.conf"
+
 # The menu.
 mkdir -p "$work/limine"; printf 'timeout: 4\nremember_last_entry: yes\n/NixOS\n//Version 1\nprotocol: linux\npath: boot():/k\n/Windows\nprotocol: efi\npath: boot():/w.efi' > "$work/limine/limine.conf"
 cp "$work/limine/limine.conf" "$work/before"

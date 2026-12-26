@@ -2,8 +2,10 @@ arch-install-scripts
 base
 btrfs-progs
 dosfstools
+efibootmgr
 intel-ucode
 jq
+limine
 linux
 mkinitcpio
 mkinitcpio-archiso

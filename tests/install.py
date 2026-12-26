@@ -1,5 +1,6 @@
 """Answers the installer's questions, then signs in to the installed system.
    install.py install|start ISO-OR-- DISK FOLDER-FOR-LOGS
+   install.py whole ISO DISK FOLDER-FOR-LOGS    onto the whole drive
    install.py again - DISK LOG    only starts it and waits until it switches itself off"""
 import re, sys, time
 from machine import Machine
@@ -18,17 +19,21 @@ def why(m):
 
 
 step, iso, disk, out = sys.argv[1:]
-if step == "install":
-    m = Machine(iso, disk, log=f"{out}/install.log", serial_login=True)
+if step in ("install", "whole"):
+    whole = step == "whole"
+    m = Machine(iso, disk, log=f"{out}/install{'-whole' if whole else ''}.log", serial_login=True)
     try:
         if "Stopped" in m.expect(r"Where to\?|Stopped:.*", 240).group(0):
             why(m)
-        choices = m.expect(r"(?s)gone\.(.*)Number", 60).group(1)
+        choices = m.expect(r"(?s)gone\.\s(.*)Number", 60).group(1)
         lines = [x.strip() for x in choices.splitlines() if x.strip()]
         print("offered:", lines)
         # Which of the two drives is sda changes from start to start.
-        assert len(lines) == 1 and re.search(r"/dev/sd[ab]4 +26 GB", lines[0]) and "Apple" in lines[0], "BAD  wrong choices"
-        m.photo(f"{out}/installer.png")
+        # The stick is never among them. The drive with the other systems can be had as a whole, but comes last.
+        want = [r"1 +/dev/sd[ab] +26 GB +the whole drive .* on it: empty"] if whole else \
+               [r"1 +/dev/sd[ab]4 +26 GB +Apple", r"2 +/dev/sd[ab] +28 GB +the whole drive .* on it: ESP, nixos"]
+        assert len(lines) == len(want) and all(map(re.search, want, lines)), "BAD  wrong choices"
+        m.photo(f"{out}/installer{'-whole' if whole else ''}.png")
         m.say("1")
         m.expect("Your name", 30); m.say("Tester")          # refused: capital letter
         m.expect("Your name", 10); m.say("tester")
@@ -38,7 +43,7 @@ if step == "install":
         m.expect("Password:", 10); m.say("zebra71")
         m.expect("Once more:", 10); m.say("zebra71")
         m.expect("big city", 10); m.say("paris")
-        m.expect("Type ERASE", 240); m.say("ERASE")
+        m.expect("Type ERASE ALL" if whole else "Type ERASE to", 240); m.say("ERASE ALL" if whole else "ERASE")
         begin = time.time()
         m.expect("Setting it up", 600)
         print(f"written in {time.time() - begin:.0f} s")
@@ -51,7 +56,7 @@ if step == "install":
 elif step == "again":
     m = Machine(disk, log=out)
     try:
-        m.expect("TEST start [234]:", 180)
+        m.expect(r"TEST start \w+:", 180)
         m.wait_off(90)
     finally:
         m.stop()
