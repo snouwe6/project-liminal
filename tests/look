@@ -100,7 +100,7 @@ fi
 # The drive is pulled out while something writes to it, and comes back after 45 seconds.
 if grep -q " immortal=\|^immortal=" /proc/cmdline; then
   say "immortal: $(immortal | head -1)"
-  say "mounted from: $(findmnt -no SOURCE / /home | tr '\n' ' ')"
+  say "mounted from: $(for d in / /home; do findmnt -no SOURCE "$d"; done | tr '\n' ' ')"
   cat > /run/writer.py <<'P'
 import hashlib, os
 sums, n = open("/run/sums", "w"), 0
