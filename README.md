@@ -3,7 +3,7 @@
 Project Liminal is an Arch-based system for one laptop, built in the open. The name is a working title; the real one comes later. The wallpaper is the main event. Around it sit a narrow sidebar and a
 notch that show up when they have something to say and step aside when they don't.
 
-It is **not ready to use**. The base starts and is tested on every change. The desktop is being built now.
+It is **not ready for daily use**. An early version installs and starts; each change is tested that way. How to try it, and what is missing: [installing](docs/install.md).
 
 ## The first room
 
