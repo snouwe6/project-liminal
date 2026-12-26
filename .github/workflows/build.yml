@@ -77,7 +77,7 @@ jobs:
         with: { path: out, key: '${{ steps.key.outputs.key }}' }
       # Arch splits QEMU up: without virtio-gpu, virtio-vga crashes instead of complaining.
       - name: Start it
-        run: $arch "$prepare arch-install-scripts btrfs-progs socat qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu; time tests/start.sh out"
+        run: $arch "$prepare arch-install-scripts btrfs-progs socat python-pillow qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu; time tests/start.sh out"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

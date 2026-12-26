@@ -16,7 +16,7 @@ program pretend-writer "Pretend Writer" "touch \"$out/with a space\"" "Path=$out
 program pretend-window "Pretend Window" "kitty --class pretend-window sleep 60"
 program pretend-top "Pretend Top" "sh -c 'tty > $out/tty'" "Terminal=true"
 program pretend-gone "Pretend Gone" "sh -c 'exit 0'"; sed -i 's/^Exec=.*/Exec=no-such-program/' "$programs/pretend-gone.desktop"
-program copy-writer "Pretend Writer" "true"
+program copy-writer "Pretend Writer" "touch \"$out/with a space\"" # either may be the one that is kept
 sleep 1.5; rm -f "$out/with a space" "$out/tty"
 
 open; is "opens" "$(state .open)" true; is "nothing but the field" "$(state '.rows | length')" 0; picture launcher-empty

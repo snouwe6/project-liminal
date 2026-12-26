@@ -40,6 +40,11 @@ wait $machine 2>/dev/null || true
 grep -ao "TEST .*" "$out/boot.log" | tr -d '\r' || echo "TEST: the machine never got that far"
 
 bad=0
+# Right of "wallp" there is only glass, and behind it an empty terminal. Letters there are the
+# launcher's own, photographed as it opened.
+glass=$(python3 -c 'import sys; from PIL import Image
+print(max(high - low for low, high in Image.open(sys.argv[1]).convert("RGB").crop((437, 194, 456, 218)).getextrema()))' "$out/launcher.png")
+if [ "$glass" -le 12 ]; then echo "ok   clean glass ($glass)"; else echo "BAD  the launcher shows itself in its glass ($glass)"; bad=1; fi
 has() { if grep -aqE "TEST $1" "$out/boot.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
 has "umbriel ok"; has "window ok"; has "sidebar ok"; has "launcher ok"; has "name: Project Liminal"
 has "failed services: *.?$"; has "not owned by root: *.?$"

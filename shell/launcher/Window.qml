@@ -32,13 +32,14 @@ PanelWindow {
 
   Item {
     id: pane
+    opacity: behind.ready ? 1 : 0 // not `visible`: the field would lose the keyboard
     x: Math.round((parent.width - width) / 2); y: Math.round(parent.height * 0.22)
     width: Math.min(620, parent.width - 48); height: tall.value
     clip: true
     // The rows are there at once; only the edge follows.
     Spring { id: tall; damping: 1; stiffness: 1400; to: 60 + (list.count ? list.count * root.rowHeight + 10 : 0) }
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
-    Glass { anchors.fill: parent; radius: 22; hold: PanelStyle.glassHold }
+    Glass { anchors.fill: parent; radius: 22; hold: 0.34 } // few words, and large
 
     Image {
       x: 21; y: 20; width: 20; height: 20; sourceSize: Qt.size(40, 40)
