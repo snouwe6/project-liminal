@@ -5,16 +5,22 @@ import Quickshell.Wayland
 // The window offers it to its panes with
 //   readonly property Item glassBehind: behind.picture
 //   ScreenBehind { id: behind; window: root; active: root.visible }
-// A window that is not on the screen before shows its things only when `behind.ready`:
-// a slow machine would photograph the window itself.
+// Until it is taken, a few milliseconds, the window's things are invisible: otherwise a slow
+// machine photographs the window itself. Not for windows that are always there: `waits: false`.
 Item {
   id: root
   required property var window
   required property bool active
   readonly property Item picture: active && still.hasContent ? texture : null
-  readonly property bool ready: active && (still.hasContent || late.passed)
+  property bool waits: true
+  readonly property bool ready: (still.hasContent || late.passed)
   visible: false
   onActiveChanged: late.passed = false
+  Binding {
+    // Not `visible`: a field would lose the keyboard.
+    target: root.window.contentItem; property: "opacity"; value: 0
+    when: root.waits && root.active && !root.ready
+  }
   Timer {
     id: late
     property bool passed: false

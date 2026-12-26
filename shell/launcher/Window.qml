@@ -32,7 +32,6 @@ PanelWindow {
 
   Item {
     id: pane
-    opacity: behind.ready ? 1 : 0 // not `visible`: the field would lose the keyboard
     x: Math.round((parent.width - width) / 2); y: Math.round(parent.height * 0.22)
     width: Math.min(620, parent.width - 48); height: tall.value
     clip: true

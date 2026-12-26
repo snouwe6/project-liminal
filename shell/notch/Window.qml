@@ -48,7 +48,7 @@ PanelWindow {
   property real lip: 0 // how much of the notch is in the picture
   onGrownChanged: if (grown && glass && rests && !looking) { lip = high.value + 2; looking = true; }
   onRestsChanged: if (rests && !grown) looking = false
-  ScreenBehind { id: behind; window: root; active: root.looking }
+  ScreenBehind { id: behind; window: root; waits: false; active: root.looking }
 
   Spring { id: wide; to: root.open ? panel.width + 48 : root.speaking ? Math.min(root.maximum, line.implicitWidth + 36) : root.listening ? 44 : 128 }
   Spring { id: high; to: root.open ? panel.height + 40 : root.speaking ? 42 : root.resting }

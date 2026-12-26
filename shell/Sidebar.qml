@@ -97,7 +97,7 @@ PanelWindow {
 
   // For the panels that open over windows; the cards lie on the wallpaper.
   readonly property Item glassBehind: behind.picture
-  ScreenBehind { id: behind; window: root; active: root.panels.wifi.visible || root.panels.audio.visible || root.panels.bluetooth.visible }
+  ScreenBehind { id: behind; window: root; waits: false; active: root.panels.wifi.visible || root.panels.audio.visible || root.panels.bluetooth.visible }
 
   color: "transparent"
   BackgroundEffect.blurRegion: Theme.translucent ? cardBlur : null
