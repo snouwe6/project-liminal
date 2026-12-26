@@ -316,11 +316,12 @@ main() {
     # shellcheck disable=SC2086 # two numbers, or none
     divide "$drive" $gap || stop "the drive could not be divided. Details: $log"
     mkfs.fat -F 32 -n LIMINALBOOT "$boot" >>"$log"
-    mount "$boot" /mnt; bring_limine /mnt
+    # The type is said: so soon after formatting nobody else can tell mount.
+    mount -t vfat "$boot" /mnt; bring_limine /mnt
     # Windows is started from its own boot partition, which is only read.
     mkdir -p /run/other
     for at in $(lsblk -nro PATH,PARTTYPE "$drive" | awk -v esp="$esp" '$2 == esp {print $1}'); do
-      [[ $at != "$boot" ]] && mount -o ro "$at" /run/other 2>>"$log" || continue
+      [[ $at != "$boot" ]] && mount -t vfat -o ro "$at" /run/other 2>>"$log" || continue
       [[ ! -f /run/other/EFI/Microsoft/Boot/bootmgfw.efi ]] || windows_entry "$(blkid -s PARTUUID -o value "$at")" >> /mnt/limine/limine.conf
       umount /run/other
     done
@@ -332,12 +333,12 @@ main() {
 
   say "Setting it up"
   root=/mnt/@
-  mount -o subvolid=5,noatime "$part" /mnt
+  mount -t btrfs -o subvolid=5,noatime "$part" /mnt
   btrfs filesystem resize max /mnt >>"$log"
   btrfs subvolume create /mnt/@home >>"$log"
   mount -o subvol=@,noatime,compress=zstd:1 "$part" /mnt/@   # arch-chroot wants a mount
   mount -o subvol=@home,noatime,compress=zstd:1 "$part" "$root/home"
-  mkdir -p "$root/efi"; mount -o umask=0077 "$boot" "$root/efi"
+  mkdir -p "$root/efi"; mount -t vfat -o umask=0077 "$boot" "$root/efi"
   cat > "$root/etc/fstab" <<M
 # Which volume is the system, @ or @before, is said in the boot menu.
 LABEL=liminal  /      btrfs  noatime,compress=zstd:1                0 0

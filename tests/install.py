@@ -57,7 +57,8 @@ if step in OFFERED:
             m.say("")
         m.expect(f"Type {SURE[step]} to", 240); m.say(SURE[step])
         begin = time.time()
-        m.expect("Setting it up", 600)
+        if "normal root" in m.expect("Setting it up|normal root shell", 600).group(0):
+            raise SystemExit("BAD  the installer stopped\n" + m.seen[-1500:])
         print(f"written in {time.time() - begin:.0f} s")
         m.expect("Enter to restart", 180)
         print(f"installed in {time.time() - begin:.0f} s")
