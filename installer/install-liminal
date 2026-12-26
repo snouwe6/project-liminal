@@ -245,7 +245,7 @@ undo() {
 }
 
 main() {
-  local found part drive size model what boot name password again tz parts free need checking i line root words sure own='' gap='' at other wants=''
+  local found part drive size model what boot name password again tz parts free need checking i line root words sure own='' gap='' at other wants='' windows=''
   trap undo EXIT
   [[ $EUID == 0 ]] || stop "this needs root."
   /lib/ld-linux-x86-64.so.2 --help | grep -q 'x86-64-v3 (supported' ||
@@ -331,11 +331,12 @@ main() {
     mkfs.fat -F 32 -n LIMINALBOOT "$boot" >>"$log"
     # The type is said: so soon after formatting nobody else can tell mount.
     mount -t vfat "$boot" /mnt; bring_limine /mnt
-    # Windows is started from its own boot partition, which is only read.
+    # Windows is started from its own boot partition, which is only read. It goes into the menu
+    # after Liminal: the first entry starts by itself.
     mkdir -p /run/other
     for at in $(lsblk -nro PATH,PARTTYPE "$drive" | awk -v esp="$esp" '$2 == esp {print $1}'); do
       [[ $at != "$boot" ]] && mount -t vfat -o ro "$at" /run/other 2>>"$log" || continue
-      [[ ! -f /run/other/EFI/Microsoft/Boot/bootmgfw.efi ]] || windows_entry "$(blkid -s PARTUUID -o value "$at")" >> /mnt/limine/limine.conf
+      [[ ! -f /run/other/EFI/Microsoft/Boot/bootmgfw.efi ]] || windows+=$(windows_entry "$(blkid -s PARTUUID -o value "$at")")$'\n'
       umount /run/other
     done
     umount /mnt
@@ -382,6 +383,7 @@ M
   arch-chroot "$root" /usr/lib/liminal/before keep >>"$log"
   words=$(udevadm info -q property "$drive" | root_words "$part")
   add_entry "$(menu_file "$root/efi")" "$words" "$(graphics_words)"
+  [[ ! $windows ]] || printf '%s' "$windows" >> "$(menu_file "$root/efi")"
   # The place in it is found without this too; some computers want the name.
   [[ ! $own ]] || start_entry "$drive" "$boot" ||
     say "This computer did not take the new start entry. If Liminal does not start by itself, choose in the computer's boot menu\nto start from a file: EFI, BOOT, BOOTX64.EFI on LIMINALBOOT."

@@ -35,10 +35,11 @@ if [[ $way == beside ]]; then
   is "Windows and its boot partition are untouched" "$(windows)" "$(<"$work/before")"
   mount -o ro "${loop}p3" "$m"
   is "Windows is in the menu" "$(grep -c "^path: guid($(blkid -s PARTUUID -o value "${loop}p1")):/EFI/Microsoft/Boot/bootmgfw.efi$" "$m/limine/limine.conf")" 1
+  is "but Liminal starts by itself" "$(grep -m1 '^/' "$m/limine/limine.conf")" "/Liminal"
   umount "$m"
 fi
 mount -o subvol=@ "${loop}p$n" "$m"
-cp "$m/var/log/install-liminal.log" "$out/install-$way-inside.log"
+install -m 644 "$m/var/log/install-liminal.log" "$out/install-$way-inside.log"
 if [[ $way == whole ]]; then
   is "what the AMD processor needs was put in" "$([ -s "$m/boot/amd-ucode.img" ] && echo yes)" yes
   is "nothing of the stick's package list stays" "$(find "$m/var/lib/pacman/sync" -name 'drivers*')" ""
