@@ -8,7 +8,7 @@ at. `○` open, `◐` working on it, `●` proven.
 | ◐ 1 | **Install** beside other systems, from a stick | `tests/install.sh` is green |
 | ◐ 2 | **Speed**: AVX2 packages, scheduler, memory, slow drives | `tests/start.sh` finds every setting in effect; numbers before and after |
 | ◐ 3 | **Shell**: Pond's interface on Umbriel, under our own name | sidebar, window map, settings, lock screen and login run in the test |
-| ○ 4 | **Materials**: glass, colours from the wallpaper, cursors, window movement | pictures of a bright, a dark and a loud wallpaper |
+| ◐ 4 | **Materials**: glass, colours from the wallpaper, cursors, window movement | pictures of a bright, a dark and a loud wallpaper |
 | ○ 5 | **Notch**, one with the sidebar; launcher | black, glass and sidebar colour; finger and touchpad |
 | ○ 6 | **Context**: the table below | each line has a test |
 | ○ 7 | **Programs**: browser, terminal, files, phone; more to choose from | each one opens a window in the test |

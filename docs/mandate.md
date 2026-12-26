@@ -45,3 +45,4 @@ Their own words, only shortened where marked. Everything is measured against thi
 - "You know how websites are often packed to the brim with animations to [...] make the product [...] feel extremely important? Apply that same logic and design
   philosophy inside the product. Make the product advertise itself, not by telling you, but by showing you."
 - "For a development name, not the official name, let's go with Project Liminal."
+- "The default theme for everything is see-through beautiful glass. Not frosted glass, but glass. Sensible defaults with it as well."

@@ -77,6 +77,10 @@ QtObject {
   property color inlineFill: "#242424"
   property color inlineHoverFill: "#313131"
 
+  // Clear glass: a breath of colour in the pane, and how strongly light runs along its edge.
+  property color glassTint: Qt.rgba(0.05, 0.06, 0.07, 0.16)
+  property real glassShine: 0.55
+
   property color sidebarCardFill: Qt.rgba(0, 0, 0, 0.10)
   property color sidebarCardOutline: Qt.rgba(1, 1, 1, 0.10)
   property color sidebarHoverFill: Qt.rgba(1, 1, 1, 0.04)

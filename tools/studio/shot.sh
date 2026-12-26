@@ -14,6 +14,8 @@ build=${STUDIO_CACHE:-/tmp/liminal-studio}/native
 cmake -S "$repo/shell/native" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release >"$out/build.log" 2>&1
 ninja -C "$build" >>"$out/build.log" 2>&1 || { tail -30 "$out/build.log"; exit 1; }
 mkdir -p "$work/qml/Liminal"; ln -s "$build/Liminal/System" "$repo"/shell/modules/Liminal/* "$work/qml/Liminal/"
+# Shaders are kept compiled in the repository; this makes them anew when their source changed.
+for f in "$repo"/shell/*.frag; do [ "$f.qsb" -nt "$f" ] || qsb --qt6 -o "$f.qsb" "$f"; done
 export QML_IMPORT_PATH=$work/qml QML2_IMPORT_PATH=$work/qml
 
 cat > "$XDG_CONFIG_HOME/umbriel/config.toml" <<T
@@ -29,6 +31,7 @@ umbriel >"$out/umbriel.log" 2>&1 &
 for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 0.1; done
 export WAYLAND_DISPLAY=wayland-0 UMBRIEL_SOCKET=$XDG_RUNTIME_DIR/umbriel-wayland-0.sock
 qs -p "$repo/shell" >"$out/shell.log" 2>&1 &
+cp "$repo"/shell/*.qsb "$out/"
 picture() { grim "$out/$1.png"; }
 export LIMINAL_SHELL=$repo/shell PATH=$repo/system/usr/bin:$PATH
 sleep "${WAIT:-3}"

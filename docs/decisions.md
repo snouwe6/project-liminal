@@ -10,6 +10,7 @@ What, and why. When one changes, the entry is replaced; the history is in git.
 | **The installer writes one partition, a folder on the boot partition and one line in the boot menu** | Other systems on the drive stay safe. No unattended mode: an ISO that erases without asking is one mistake away from doing it. |
 | **Umbriel** | Windows in scrolling columns, workspaces and gestures that follow the fingers, and it reports where every window is. |
 | **Our own shell in Quickshell, grown from Pond's** | Pond's sidebar is calm and good; it shows little about what is going on. BSD-3, the licence stays with the code. Its font is not free and is replaced. |
+| **Clear glass, not frosted** | The owner's choice, and it lets the picture be the event. The shell draws the wallpaper, so a card can bend it at the rim and take away only the light that text needs. |
 | **Notch and sidebar are one program** | They hand things to each other and move together, which two programs can't do well. An earlier notch in Rust is the example for how it behaves. |
 | **Our own launcher, in the same shell** | One field; results once you type. The compact view of Vicinae is the example. |
 | **The boot partition is shared** | The kernel lives on the system partition and is copied into our folder there after each change: copy first, rename after. |
