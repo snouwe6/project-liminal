@@ -13,18 +13,21 @@ for kind in clear frosted; do
   liminal launcher; sleep 1; picture "glass-$kind-launcher"; liminal launcher; sleep 0.5
   liminal settings appearance; sleep 1.5; picture "glass-$kind-settings"; liminal settings; sleep 0.7
 done
-is "frosted glass softens what is behind it, and is no brighter" "$(python3 - "$out/glass-clear-launcher.png" "$out/glass-frosted-launcher.png" <<'P'
+# Compares a spot with nothing on it in two pictures: x0 y0 x1 y1 clear frosted.
+softer() { python3 - "$@" <<'P'
 import sys
 from PIL import Image, ImageChops, ImageStat
-# The empty part of the window map: glass, the wallpaper behind it, and nothing on top.
-clear, frosted = (Image.open(p).convert("L").crop((30, 215, 200, 245)) for p in sys.argv[1:])
+spot = tuple(map(int, sys.argv[1:5]))
+clear, frosted = (Image.open(p).convert("L").crop(spot) for p in sys.argv[5:])
 def fine(picture):  # how much neighbouring points differ
     w, h = picture.size
     return ImageStat.Stat(ImageChops.difference(picture.crop((1, 0, w, h)), picture.crop((0, 0, w - 1, h)))).mean[0]
 softer, light = fine(frosted) / fine(clear), ImageStat.Stat(frosted).mean[0] / ImageStat.Stat(clear).mean[0]
 print("yes" if softer < 0.6 and light < 1.15 else f"{softer:.2f} of the detail, {light:.2f} of the light")
 P
-)" yes
+}
+is "frosted glass softens what is behind it, and is no brighter" \
+  "$(softer 30 215 200 245 "$out/glass-clear-launcher.png" "$out/glass-frosted-launcher.png")" yes
 is "kept" "$(jq -r .kind "$XDG_CONFIG_HOME/liminal/glass.json")" frosted
 liminal glass purple 2>/dev/null; is "an unknown kind changes nothing" "$(glass)" frosted
 # To look at: a bright and a loud picture behind frosted glass.

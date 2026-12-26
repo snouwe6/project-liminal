@@ -53,8 +53,9 @@ softness = 40
 offset_x = 0
 offset_y = 12
 
+# Only for frosted glass: the shell switches it on, see chooseGlass in Theme.qml.
 [appearance.blur]
-enabled = true
+enabled = false
 radius = 12
 passes = 3
 noise = 0.02
@@ -82,6 +83,11 @@ coupling = 60.0
 pointer_response = 2.6
 
 # ── Windows ──────────────────────────────────────────────────────────────────
+# Whatever a program lets through may be frosted; [appearance.blur] says whether it is.
+[[window_rule]]
+blur = true
+blur_popups = true
+
 # A single window gets the whole screen; the second one makes it step aside.
 [[window_rule]]
 match.is_alone = true

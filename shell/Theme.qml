@@ -29,6 +29,8 @@ Singleton {
   readonly property var glasses: ["clear", "frosted"]
   property string glass: "clear"
   readonly property bool frosted: glass === "frosted"
+  // Umbriel frosts what programs let through. It forgets this when it ends, so it is told at every start.
+  onFrostedChanged: Quickshell.execDetached(["umbriel", "config", "set", "appearance.blur.enabled", String(frosted)])
   function chooseGlass(kind) {
     if (!glasses.includes(kind)) return;
     glass = kind;
