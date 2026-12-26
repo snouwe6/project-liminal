@@ -57,13 +57,14 @@ is "nothing half copied" "$(cd "$m/liminal" && echo *)" "before-initramfs.img be
 umount "$m"
 mount -o subvol=@ "${loop}p4" "$m"; mount -o subvol=@home "${loop}p4" "$m/home"
 grep written "$m/var/log/install-liminal.log" | awk '{print $3}' | sort -n | awk '{v[NR]=$1} END {print "speed per second, MB/s: lowest " v[1] ", middle " v[int((NR+1)/2)] ", highest " v[NR]}'
-is "no password in the log" "$(grep -c secret "$m/var/log/install-liminal.log" || true)" 0
+is "no password in the log" "$(grep -c zebra71 "$m/var/log/install-liminal.log" || true)" 0
+echo "the word secret in the log: $(grep -i secret "$m/var/log/install-liminal.log" || echo never)"
 "$here/add-look.sh" "$m"
 # No graphics chip on GitHub's machines: draw in software. Everything else is as installed.
 printf 'WLR_RENDERER_ALLOW_SOFTWARE=1\nLIBGL_ALWAYS_SOFTWARE=1\n' >> "$m/etc/environment"
 cat > "$m/usr/local/bin/look-more" <<'T'
 say "root login: $(passwd -S root | cut -d' ' -f2)"
-say "sudo: $(runuser -u tester -- sudo -S -p '' id -un <<<secret 2>&1)"
+say "sudo: $(runuser -u tester -- sudo -S -p '' id -un <<<zebra71 2>&1)"
 say "home: $(findmnt -no FSROOT /home) owned by $(stat -c %U /home/tester)"
 say "size: $(($(df -B1 --output=size / | tail -1) >> 30)) GB"
 say "zone: $(readlink /etc/localtime)"
