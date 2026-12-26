@@ -1,6 +1,6 @@
 # The notch that carries the system
 
-Proposal, 26 December 2026. Not built yet. What exists is in `shell-v1/`: the time, a launcher, one notification at a time.
+Agreed on 26 December 2026, with two wishes added: motion comes first, and the look follows NIHIL.
 
 ## What it is for
 There is no panel and no dock. Everything a person does with the system itself starts at one notch, by finger, touchpad or keyboard. At rest the desktop is a painting and the time.
@@ -34,15 +34,24 @@ For a moment, without opening: volume, brightness, charger, headphones, a messag
 Clipboard, file shelf, screenshots and recording, weather, lyrics, volume for each program, emoji, processor and memory, camera mirror, notes. Found through the search, loaded only when used, and built after the five pages. Games, pets and shares come last, if they are still wanted by then.
 
 ## The look of KDE
-- The painting is the only thing with colour. Its light gives one accent, used for what is on, chosen or running.
+- The painting is the only thing with colour. The notch is black glass, greys and white, after NIHIL (MIT, by poligle): figures in dots, levels in small lights, white for what is on, red only to interrupt, and a light that runs along the edge when a message comes. Program icons and window pictures are grey until they are chosen.
 - Windows have no title bar: a thin edge, lit on the one in front. The idea comes from rices on r/unixporn with Klassy. Closing is in Windows, by Meta+Q, and in the program itself.
 - Glass is the notch and nothing else.
 - To prove before it stays: moving and closing a window by finger alone. If that is not easy, windows get a slim bar back.
 
+## Motion
+- One shape. Width and height have springs of their own, height a little ahead, so it does not look like a box being scaled (seen in lintel and notchee).
+- Springs are solved from the time, may be caught at any moment and keep their speed. Opening lands with a little bounce, closing without.
+- The time is one thing: it grows and moves to its place, it is never swapped.
+- A finger pulls the notch open and pushes it shut, exactly as far as it moves; where it was going decides.
+- The highlight is near its goal at once and springs the last bit. Rows and pages never make anyone wait: keys work from the first frame.
+- Words are drawn at their final size and uncovered by the edge.
+- Nothing moves at rest. With "less movement" in KDE's settings nothing moves at all.
+
 ## Rules learned from others
 - It opens by a click, a tap or a pull, never because the pointer passes. The most common complaint about such apps.
 - Nothing runs at rest, and pages nobody opened are not loaded.
-- KWin does not show windows to other programs. A small script in KWin tells the notch about them. Whether their pictures can be live inside the notch is tried first; otherwise they are taken when the page opens.
+- Windows and their live pictures come from KDE's own modules `org.kde.taskmanager` and `org.kde.pipewire`, the ones Plasma's taskbar uses. Tried on 26 December: both work inside Quickshell. No collected shell does this; they carry a script in KWin.
 - A failing part never takes the notch down, a failing notch brings Plasma's panels back.
 
 ## Order

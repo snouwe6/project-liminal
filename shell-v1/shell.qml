@@ -22,8 +22,10 @@ ShellRoot {
   IpcHandler {
     target: "shell"
     function state(): string {
-      return JSON.stringify({launcher: Launcher.output !== "", rows: Launcher.rows.map(row => row.name),
-                             chosen: Launcher.chosen, says: News.now ? News.now.summary : ""});
+      return JSON.stringify({launcher: Launcher.output !== "", page: Launcher.page, query: Launcher.query, chosen: Launcher.chosen,
+                             rows: Launcher.rows.map(row => row.name), kinds: Launcher.rows.map(row => row.window ? "window" : "other"),
+                             windows: Tasks.list.map(one => ({name: one.name, front: one.front})), pictures: Tasks.live,
+                             messages: News.past.length, says: News.now ? News.now.summary : ""});
     }
   }
 }
