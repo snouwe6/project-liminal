@@ -17,10 +17,12 @@ sleep 1; picture sign-in
 before=$(timeout 1 umbriel subscribe windows | head -1 | jq '.data | length')
 wtype horse; sleep 0.3; picture sign-in-typing; wtype -k Return; sleep 0.6; picture sign-in-wrong
 until_is .ready true "asks again after a wrong one"; is "greetd said no" "$(xargs < "$out/greetd.txt")" "user ada wrong cancel_session"
-wtype zebra; sleep 0.2; wtype -k Return
+# The right one with a finger, on the keys of the screen.
+tap() { for key in "$@"; do read -r x y <<<"$(qs -p "$here" ipc call sign-in place "$key")"; wlrctl pointer move -4000 -4000; wlrctl pointer move "$x" "$y"; sleep 0.05; wlrctl pointer click; sleep 0.12; done; }
+tap keyboard; sleep 0.8; tap z e b x backspace r; sleep 0.3; picture sign-in-keys; tap a enter
 for _ in $(seq 60); do kill -0 $screen 2>/dev/null || break; sleep 0.2; done
 is "starts the desktop" "$(xargs < "$out/greetd.txt")" "user ada wrong cancel_session user ada right starts start-umbriel"
-wait $screen; is "and ends" $? 0
+kill -9 $screen 2>/dev/null; wait $screen; is "and ends" $? 0
 is "without a lock left behind" "$(grep -c "destroyed without unlocking" "$out/sign-in.log")" 0
 is "no window came" "$(timeout 1 umbriel subscribe windows | head -1 | jq '.data | length')" "$before"
 is "the password is in no log" "$(grep -c "zebra\|horse" "$out/sign-in.log")" 0

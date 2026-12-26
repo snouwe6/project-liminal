@@ -14,6 +14,7 @@ Item {
     property alias multipleUsers: view.multipleUsers
 
     signal userStepRequested(int direction)
+    function placeOf(key) { return view.placeOf(key); }
 
     PasswordInput {
         id: input
@@ -32,6 +33,8 @@ Item {
         revealText: showPassword ? input.text : ""
         interactive: root.controller.acceptingInput
         powerInteractive: root.controller.active
+        onTyped: text => { if (input.enabled) root.controller.currentText += text; }
+        onEraseRequested: if (input.enabled) root.controller.currentText = root.controller.currentText.slice(0, -1)
         onSubmitRequested: root.controller.submit()
         onShutdownRequested: root.controller.requestPower("shutdown")
         onRestartRequested: root.controller.requestPower("restart")

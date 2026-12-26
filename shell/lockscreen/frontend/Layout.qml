@@ -1,6 +1,7 @@
 import QtQuick
 import Liminal.System
 import "../.." as Shell
+import "../../keyboard" as Keyboard
 
 // The lock and sign-in screen: an arched door of glass on the lower edge of the screen, with
 // the time in it. Typing lights marks on its threshold; the right word opens it.
@@ -21,6 +22,12 @@ Item {
   readonly property real unit: Math.max(0.6, Math.min(height / 900, width / 900))
   readonly property rect doorway: Qt.rect(door.x, door.y, door.width, door.height)
 
+  // Keys for fingers. The door steps up for them, and down again to open where it stood.
+  property bool keysWanted: false
+  readonly property bool keysShown: keysWanted && !aside && (controller.phase === "open" || controller.phase === "wrong")
+  readonly property alias keys: keys
+  signal typed(string text)
+  signal eraseRequested
   signal submitRequested
   signal shutdownRequested
   signal restartRequested
@@ -44,7 +51,9 @@ Item {
     width: 300 * root.unit
     height: 640 * root.unit + width / 2 // it stands: the lower corners are below the screen
     x: (root.width - width) / 2 + rattle.value
-    y: root.height - 640 * root.unit
+    y: root.height - 640 * root.unit - lift.value
+
+    Shell.Spring { id: lift; damping: 1; to: root.keysShown ? keyPane.height + 10 * root.unit : 0 }
 
     Shell.Spring { id: rattle; damping: 0.22; stiffness: 1500; near: 0.3 }
     Connections {
@@ -134,6 +143,40 @@ Item {
     text: "Battery at " + Battery.percentage + "%"
     style: Text.Raised; styleColor: "#80000000"
   }
+  Pane {
+    id: keyPane
+    anchors.horizontalCenter: parent.horizontalCenter
+    y: root.height - lift.value
+    width: Math.min(760 * root.unit, root.width - 20); height: keys.height + 20
+    visible: lift.value > 1
+    behind: backdrop; place: Qt.point(x, y)
+    radius: 20; hold: Shell.PanelStyle.glassHold
+    MouseArea { anchors.fill: parent } // between two keys is not beside them
+    Keyboard.Board {
+      id: keys
+      x: 10; y: 10; width: parent.width - 20
+      extras: false; ink: "white"; keyHeight: Math.max(44, 48 * root.unit)
+      enabled: root.keysShown
+      onTyped: text => root.typed(text)
+      onPressed: key => { if (key === "BackSpace") root.eraseRequested(); else root.submitRequested(); }
+    }
+  }
+  Pane {
+    id: keysButton
+    anchors { right: corner.left; bottom: corner.bottom; rightMargin: 8 * root.unit }
+    width: 44 * root.unit; height: width; radius: height / 2
+    behind: backdrop; place: Qt.point(x, y)
+    visible: !root.aside
+    Image { anchors.centerIn: parent; width: 20 * root.unit; height: width; sourceSize: Qt.size(60, 60); source: Qt.resolvedUrl("../../assets/keyboard.svg"); opacity: root.keysWanted ? 1 : 0.8 }
+    MouseArea {
+      anchors.fill: parent; enabled: root.interactive; cursorShape: Qt.PointingHandCursor
+      Accessible.role: Accessible.Button; Accessible.name: "Keyboard on the screen"
+      onClicked: { root.keysWanted = !root.keysWanted; root.refocusInput(); }
+    }
+  }
+  // Where a finger has to go, for the tests.
+  function placeOf(key) { return key === "keyboard" ? keysButton.mapToItem(null, keysButton.width / 2, keysButton.height / 2) : keys.placeOf(key); }
+
   Corner {
     id: corner
     anchors { right: parent.right; bottom: parent.bottom; margins: 20 * root.unit }

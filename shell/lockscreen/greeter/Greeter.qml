@@ -80,6 +80,7 @@ ShellRoot {
       }
       Frontend.Screen {
         id: face
+        Component.onCompleted: root.face = face
         anchors.fill: parent
         aside: ui.exitTransition.started
         controller: ui
@@ -89,8 +90,10 @@ ShellRoot {
       }
     }
   }
+  property var face: null
   IpcHandler {
     target: "sign-in"
+    function place(key: string): string { const at = root.face.placeOf(key); return Math.round(at.x) + " " + Math.round(at.y); }
     function state(): string {
       return JSON.stringify({shown: lock.secure, ready: ui.acceptingInput, name: root.person?.realName ?? "", people: root.people.length});
     }
