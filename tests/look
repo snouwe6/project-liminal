@@ -31,6 +31,9 @@ say "name: $(. /etc/os-release && echo "$PRETTY_NAME")"
 say "tuning: swappiness $(sysctl -n vm.swappiness), swap $(swapon --noheadings --show=NAME | xargs basename -a), scheduler $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null | cut -d_ -f1), drive $(sed 's/.*\[\(.*\)\].*/\1/' "/sys/block/$drive/queue/scheduler"), large pages $(sed 's/.*\[\(.*\)\].*/\1/' /sys/kernel/mm/transparent_hugepage/enabled), network $(sysctl -n net.ipv4.tcp_congestion_control)"
 say "desktop protected: $(cat "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/session.slice/memory.min" 2>/dev/null) bytes, umbriel in $(sed 's|.*/user@1000.service/||' "/proc/$(pgrep -xo umbriel)/cgroup")"
 say "memory in use: $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END {print int((t-a)/1024)}' /proc/meminfo) MB"
+# What the sign-in screen leaves behind, in MB, now and when the checks are through.
+leftover() { ps -u greeter -o rss=,comm= 2>/dev/null | awk '{sum += $1; names = names " " $2} END {print int(sum / 1024) ":" names}'; }
+say "left of the sign-in screen: $(leftover)"
 say "start: $(systemd-analyze 2>/dev/null | head -1)"
 journalctl -b -p warning --no-pager -o cat | tail -60 > /dev/ttyS0
 [ -f /usr/local/bin/look-more ] && . /usr/local/bin/look-more
@@ -95,4 +98,6 @@ if [[ $(passwd -S tester) == "tester P"* ]]; then
   say "lock open: $(locked isLocked)"
 fi
 [ -f /usr/local/bin/look-last ] && . /usr/local/bin/look-last
+say "left of the sign-in screen at the end: $(leftover)"
+say "biggest: $(ps -eo rss=,user=,comm= --sort=-rss | head -12 | awk '{printf "%d %s %s, ", $1 / 1024, $2, $3}')"
 say "done"
