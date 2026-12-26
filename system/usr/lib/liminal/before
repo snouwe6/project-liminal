@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# The system as it was before the last update: the volume @before, with its kernel on the boot
+# partition and a line of its own in the boot menu, so it starts even if the new one does not.
+#   before keep    remember the system as it is now
+#   before back    make what was remembered the system again, from the next start
+# Your files are in @home and stay as they are, both ways.
+set -euo pipefail
+stop() { echo "$*" >&2; exit 1; }
+[[ $EUID == 0 ]] || stop "This needs root."
+part=$(findmnt -no SOURCE / | sed 's/\[.*//') running=$(findmnt -no FSROOT /)
+top=$(mktemp -d /run/liminal.XXXX)
+trap 'umount "$top" 2>/dev/null || true; rmdir "$top"' EXIT
+mount -o subvolid=5,noatime "$part" "$top"
+drop() { [[ ! -d $top/$1 ]] || btrfs -q subvolume delete -R "$top/$1"; }
+
+case "${1:-}" in
+  keep)
+    [[ $running == /@ ]] || stop "This is the earlier system. Make it the real one first: liminal undo"
+    drop @undone; drop @before.new
+    btrfs -q subvolume snapshot "$top/@" "$top/@before.new"
+    /usr/lib/liminal/to-boot "$top/@before.new" before- || stop "No room for the way back on the boot partition. Nothing was changed."
+    drop @before; mv "$top/@before.new" "$top/@before"
+    mkdir -p /var/lib/liminal; date +%s > /var/lib/liminal/before
+    ;;
+  back)
+    [[ $running != /@undone ]] || stop "Already done. Restart to get there."
+    [[ -d $top/@before ]] || stop "There is no earlier system."
+    drop @new
+    btrfs -q subvolume snapshot "$top/@before" "$top/@new"
+    /usr/lib/liminal/to-boot "$top/@new"
+    drop @undone; mv "$top/@" "$top/@undone"; mv "$top/@new" "$top/@"
+    ;;
+  *) stop "before keep|back" ;;
+esac
+sync -f "$top"

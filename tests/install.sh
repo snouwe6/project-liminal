@@ -53,7 +53,7 @@ is "partition table, btrfs, Windows and boot files untouched" "$(sums)" "$(<"$wo
 mount "${loop}p1" "$m"
 is "old menu unchanged in front" "$(head -c "$(stat -c %s "$work/menu")" "$m/limine/limine.conf")" "$(<"$work/menu")"
 is "one entry added" "$(grep -c '^/Liminal$' "$m/limine/limine.conf")" 1
-is "nothing half copied" "$(cd "$m/liminal" && echo *)" "initramfs.img vmlinuz"
+is "nothing half copied" "$(cd "$m/liminal" && echo *)" "before-initramfs.img before-vmlinuz initramfs.img vmlinuz"
 umount "$m"
 mount -o subvol=@ "${loop}p4" "$m"; mount -o subvol=@home "${loop}p4" "$m/home"
 grep written "$m/var/log/install-liminal.log" | awk '{print $3}' | sort -n | awk '{v[NR]=$1} END {print "speed per second, MB/s: lowest " v[1] ", middle " v[int((NR+1)/2)] ", highest " v[NR]}'
@@ -69,12 +69,17 @@ say "size: $(($(df -B1 --output=size / | tail -1) >> 30)) GB"
 say "zone: $(readlink /etc/localtime)"
 /etc/initcpio/post/boot-partition && say "kernel copy again: ok, efi $(mountpoint -q /efi && echo still mounted || echo free)"
 T
+"$here/add-update.sh" "$m" | tee "$work/update"; ! grep -q BAD "$work/update" || bad=1
 umount -R "$m"; detach
 
 PYTHONPATH=$here python3 "$here/install.py" start - "$disk" "$out"
+# Two more starts: the system before the update, which then goes back, and what it went back to.
+for turn in 2 3; do PYTHONPATH=$here python3 "$here/install.py" again - "$disk" "$out/start-$turn.log"; done
+cat "$out"/start-[23].log >> "$out/installed.log"
 grep -ao "TEST .*" "$out/installed.log" | tr -d '\r'
 has() { if grep -aq "TEST $1" "$out/installed.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
 has "umbriel ok"; has "window ok"; has "sidebar ok"; has "root login: L"; has "sudo: root"; has "home: /@home owned by tester"
 has "size: 2[34] GB"; has "zone: .*Europe/Paris"; has "kernel copy again: ok, efi free"
+has "update: complete, 2 in /@"; has "start 2: 1 in /@before, went back"; has "start 3: 1 in /@"
 grep -aqE "TEST failed services: *.?$" "$out/installed.log" && echo "ok   no failed services" || { echo "BAD  failed services"; bad=1; }
 exit $bad

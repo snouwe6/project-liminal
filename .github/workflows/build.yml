@@ -33,7 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: git ls-files -z | xargs -0 grep -slZE '^#!.*\bbash' | xargs -0 shellcheck -S warning
-      - run: bash tests/installer.sh
+      - run: bash tests/installer.sh && bash tests/update.sh
       - run: node tests/search.mjs && node tests/pull.mjs
 
   packages:

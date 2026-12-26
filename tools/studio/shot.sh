@@ -44,7 +44,8 @@ pipewire >"$out/sound.log" 2>&1 & sleep 0.5; wireplumber >>"$out/sound.log" 2>&1
 for kind in Sink Source; do
   pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=pretend-$kind node.description=\"Pretend $kind\" media.class=Audio/$kind object.linger=true audio.position=[FL FR] }" >>"$out/sound.log" 2>&1
 done
-export LIMINAL_SHELL=$repo/shell PATH=$repo/system/usr/bin:$PATH
+# In $work/bin steps can put programs that only pretend.
+mkdir "$work/bin"; export LIMINAL_SHELL=$repo/shell PATH=$work/bin:$repo/system/usr/bin:$PATH
 qs -p "$repo/shell" >"$out/shell.log" 2>&1 &
 cp "$repo"/shell/*.qsb "$out/"
 picture() { grim "$out/$1.png"; }

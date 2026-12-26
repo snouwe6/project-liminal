@@ -92,6 +92,12 @@ default_maximize = true
 match.app_id = "^(kitty|Alacritty|foot)$"
 touchpad_scroll_factor = 1.5
 
+# "liminal update", when the sidebar opened it.
+[[window_rule]]
+match.app_id = "^liminal-update$"
+default_floating = true
+default_floating_size = { width = 0.5, height = 0.6 }
+
 [[scratchpad]]
 name = "hidden"
 

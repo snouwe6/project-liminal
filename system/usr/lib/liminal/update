@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# "liminal update": what is new, one question, then update-system does it. The sidebar follows
+# along in $XDG_RUNTIME_DIR/liminal-update: updating, then complete, restart or failed.
+set -euo pipefail
+here=$(dirname "$(realpath "$0")") status=$XDG_RUNTIME_DIR/liminal-update
+bold=$'\e[1m' dim=$'\e[2m' off=$'\e[0m'
+report() {
+  echo "$1" > "$status"
+  qs -p "${LIMINAL_SHELL:-/usr/share/liminal/shell}" ipc call updates refresh >/dev/null 2>&1 || true # without a desktop too
+}
+
+echo "${dim}Looking for updates ...${off}"
+code=0; new=$(checkupdates --nocolor 2>/dev/null) || code=$?
+((code != 2)) || { echo "Everything is up to date."; exit 0; }
+((code == 0)) || { echo "Could not ask. Is there an internet connection?"; exit 1; }
+
+# What people notice comes with its version, the rest by name.
+notable='^(linux-cachyos|umbriel|quickshell|mesa|systemd|kitty) '
+echo; echo "${bold}$(wc -l <<<"$new") updates${off}"
+grep -E "$notable" <<<"$new" | sed 's/^/  /' || true
+echo "$dim$(grep -vE "$notable" <<<"$new" | cut -d' ' -f1 | xargs | fold -s -w 76 | sed 's/^/  /')$off"
+for battery in /sys/class/power_supply/BAT*; do
+  [[ -r $battery/capacity ]] || continue
+  if [[ $(<"$battery/status") == Discharging && $(<"$battery/capacity") -lt 30 ]]; then
+    echo; echo "${bold}The battery is at $(<"$battery/capacity") %.${off} Better plug in first."
+  fi
+done
+echo
+read -rp "${bold}Update now?${off} [Y/n] " answer
+[[ $answer =~ ^([yY]|$) ]] || { echo "Nothing was changed."; exit 0; }
+
+rm -f "$status.after"; report updating; trap 'report failed' EXIT
+sudo "$here/update-system"
+
+# A new kernel takes the running one's modules away; a new Umbriel runs from the next start.
+result=complete
+[[ -e /usr/lib/modules/$(uname -r)/vmlinuz ]] || result=restart
+[[ $(readlink "/proc/$(pgrep -xo umbriel || echo self)/exe") != *"(deleted)" ]] || result=restart
+trap - EXIT; report $result
+echo; echo "${bold}Updated.${off}$([[ $result != restart ]] || echo ' Restart when it suits you, then the new parts run.')"
+echo "${dim}Something wrong? \"liminal undo\", or \"Liminal, before the last update\" in the boot menu.${off}"
+
+# Chosen in the settings while this ran.
+case "$(cat "$status.after" 2>/dev/null)" in
+  reboot) systemctl reboot ;;
+  shutdown) systemctl poweroff ;;
+esac

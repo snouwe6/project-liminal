@@ -50,4 +50,6 @@ for _ in $(seq 30); do
   [[ $found == *'"title":"Wallpaper"'* ]] && break; sleep 0.5
 done
 [[ $found == *'"open":true'*'"title":"Wallpaper"'* ]] && say "launcher ok" || say "launcher MISSING: $found"
-sleep 3; say "done"
+sleep 3
+[ -f /usr/local/bin/look-last ] && . /usr/local/bin/look-last
+say "done"

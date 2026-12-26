@@ -26,6 +26,7 @@ is "finds the menu" "$(menu_file "$work")" "$work/limine/limine.conf"
 add_entry "$work/limine/limine.conf"
 is "old menu kept in front" "$(head -c "$(stat -c %s "$work/before")" "$work/limine/limine.conf")" "$(cat "$work/before")"
 is "one new entry" "$(grep -c '^/Liminal$' "$work/limine/limine.conf")" 1
+is "the way back starts the earlier system" "$(grep -A5 '^/Liminal, before' "$work/limine/limine.conf" | grep -cE 'before-vmlinuz|before-initramfs|subvol=@before ')" 3
 is "starts on a line of its own" "$(grep -c '^path: boot():/w.efi$' "$work/limine/limine.conf")" 1
 is "copy of the old one" "$(cat "$work/limine/limine.conf.before-liminal")" "$(cat "$work/before")"
 cp "$work/limine/limine.conf" "$work/once"; add_entry "$work/limine/limine.conf"

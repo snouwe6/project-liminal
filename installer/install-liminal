@@ -49,21 +49,29 @@ menu_file() {
 
 # xe: the newer graphics driver, the one the owner's laptop runs with. 46a8 is its chip.
 entry() {
-  local common="root=LABEL=liminal rootflags=subvol=@ rw nowatchdog zswap.enabled=0"
+  local common="root=LABEL=liminal rw nowatchdog zswap.enabled=0"
+  local laptop="i915.force_probe=!46a8 xe.force_probe=46a8 quiet loglevel=3"
   cat <<M
 /Liminal
 comment: installed beside the others
 protocol: linux
 path: boot():/liminal/vmlinuz
 module_path: boot():/liminal/initramfs.img
-cmdline: $common i915.force_probe=!46a8 xe.force_probe=46a8 quiet loglevel=3
+cmdline: $common rootflags=subvol=@ $laptop
 
 /Liminal, careful start
 comment: older graphics driver, shows what it does
 protocol: linux
 path: boot():/liminal/vmlinuz
 module_path: boot():/liminal/initramfs.img
-cmdline: $common systemd.show_status=1
+cmdline: $common rootflags=subvol=@ systemd.show_status=1
+
+/Liminal, before the last update
+comment: the earlier system; your files are the same
+protocol: linux
+path: boot():/liminal/before-vmlinuz
+module_path: boot():/liminal/before-initramfs.img
+cmdline: $common rootflags=subvol=@before $laptop
 M
 }
 
@@ -132,7 +140,7 @@ main() {
   mkdir -p /mnt; mount -o ro "$boot" /mnt
   menu_file /mnt >/dev/null || stop "no Limine menu on $boot. This version only adds itself to one. Nothing was changed."
   free=$(($(df -B1 --output=avail /mnt | tail -1)))
-  need=$(<"$files/boot-size")
+  need=$((2 * $(<"$files/boot-size"))) # this system's kernel and the one before it
   umount /mnt
   ((free >= need + reserve)) || stop "the boot partition has $((free >> 20)) MB free, $(((need + reserve) >> 20)) MB are needed. Nothing was changed."
 
@@ -169,7 +177,8 @@ main() {
   mount -o subvol=@home,noatime,compress=zstd:1 "$part" "$root/home"
   mkdir -p "$root/efi"; mount -o umask=0077 "$boot" "$root/efi"
   cat > "$root/etc/fstab" <<M
-LABEL=liminal  /      btrfs  noatime,compress=zstd:1,subvol=/@      0 0
+# Which volume is the system, @ or @before, is said in the boot menu.
+LABEL=liminal  /      btrfs  noatime,compress=zstd:1                0 0
 LABEL=liminal  /home  btrfs  noatime,compress=zstd:1,subvol=/@home  0 0
 # Shared with the other systems, so only mounted while a new kernel is copied there.
 UUID=$(blkid -s UUID -o value "$boot")  /efi  vfat  noauto,umask=0077  0 0
@@ -179,8 +188,12 @@ M
   chpasswd -R "$root" <<<"$name:$password"
   install -m 440 /dev/stdin "$root/etc/sudoers.d/wheel" <<<$'%wheel ALL=(ALL:ALL) ALL\nDefaults lecture=never'
 
+  # Every machine makes its own key to trust the package sources with.
+  arch-chroot "$root" bash -c 'pacman-key --init && pacman-key --populate archlinux cachyos' >>"$log" 2>&1
+
   say "Adding it to the boot menu"
   arch-chroot "$root" /etc/initcpio/post/boot-partition >>"$log"
+  arch-chroot "$root" /usr/lib/liminal/before keep >>"$log"
   add_entry "$(menu_file "$root/efi")"
   install -D -m 600 "$log" "$root/var/log/install-liminal.log"
   sync; umount -R /mnt

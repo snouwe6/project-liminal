@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Limine cannot read btrfs, so a kernel and its start-up image are copied to our folder on the
+# boot partition, which other systems share.
+#   to-boot                  the kernel of the running system
+#   to-boot FOLDER PREFIX    that of the system in FOLDER, as PREFIXvmlinuz
+set -euo pipefail
+from=${1:-} as=${2:-} mounted=''
+grep -q '[[:space:]]/efi[[:space:]]' /etc/fstab || exit 0 # not installed yet: the image is being built
+mountpoint -q /efi || { mount /efi; mounted=yes; }
+# shellcheck disable=SC2329
+clean() { rm -f "/efi/liminal/$as"{vmlinuz,initramfs}.new; [[ -z $mounted ]] || umount /efi; }
+trap clean EXIT
+mkdir -p /efi/liminal
+# Copy first, rename after: a full partition or a pulled cable leaves the old pair as it was.
+cp "$from/boot/vmlinuz-linux-cachyos" "/efi/liminal/${as}vmlinuz.new"
+cp "$from/boot/initramfs-linux-cachyos.img" "/efi/liminal/${as}initramfs.new"
+sync -f /efi/liminal
+mv "/efi/liminal/${as}vmlinuz.new" "/efi/liminal/${as}vmlinuz"
+mv "/efi/liminal/${as}initramfs.new" "/efi/liminal/${as}initramfs.img"
+sync -f /efi/liminal

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# The half of "liminal update" that needs root. Everything is downloaded and the way back is
+# ready before anything changes.
+set -euo pipefail
+lib=${LIB:-/usr/lib/liminal} lock=${LOCK:-/var/lib/pacman/db.lck} state=${STATE:-/var/lib/liminal}
+unfinished=$state/update-unfinished
+say() { printf '\n\e[1m%s\e[0m\n' "$*"; }
+stop() { say "$*" >&2; exit 1; }
+
+# Closing the lid must not put the machine to sleep halfway.
+[[ -n ${INHIBITED:-} ]] ||
+  exec env INHIBITED=1 systemd-inhibit --what=shutdown:sleep:handle-lid-switch --who=Liminal --why=Updating "$0"
+
+if [[ -e $lock ]]; then
+  # Left behind by a pulled cable, or is somebody really at work?
+  if [[ -e $unfinished ]] && ! pgrep -x pacman >/dev/null; then rm "$lock"; else
+    stop "Another program is installing something. Try again when it is done."; fi
+fi
+(($(df -B1 --output=avail / | tail -1) > 4 << 30)) || stop "Less than 4 GB free on the drive. Make some room first."
+
+say "Downloading"
+pacman -Sy --noconfirm --needed archlinux-keyring cachyos-keyring # or new packages may look forged
+pacman -Suw --noconfirm
+
+# After an update that stopped halfway, the system before it stays the way back.
+if [[ ! -e $unfinished ]]; then
+  say "Remembering the system as it is"
+  "$lib/before" keep
+fi
+
+say "Updating"
+mkdir -p "$state"; touch "$unfinished"
+pacman -Su --noconfirm || {
+  say "pacman has a question:"
+  pacman -Su || stop "The update stopped halfway. Try again, or go back with: liminal undo"
+}
+sync; rm "$unfinished"
+paccache -rqk1 || true # keeps one version of each package
+new=$(find /etc -name '*.pacnew' 2>/dev/null || true)
+[[ -z $new ]] || say "New versions of settings you changed lie beside yours:"$'\n'"$new"

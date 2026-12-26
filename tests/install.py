@@ -1,5 +1,6 @@
 """Answers the installer's questions, then signs in to the installed system.
-   install.py install|start ISO-OR-- DISK FOLDER-FOR-LOGS"""
+   install.py install|start ISO-OR-- DISK FOLDER-FOR-LOGS
+   install.py again - DISK LOG    only starts it and waits until it switches itself off"""
 import re, sys, time
 from machine import Machine
 
@@ -47,6 +48,13 @@ if step == "install":
         m.wait_off(120)
     finally:
         m.stop()
+elif step == "again":
+    m = Machine(disk, log=out)
+    try:
+        m.expect("TEST start [23]:", 180)
+        m.wait_off(90)
+    finally:
+        m.stop()
 else:
     m = Machine(disk, log=f"{out}/installed.log")
     try:
@@ -59,7 +67,7 @@ else:
         time.sleep(1)
         m.press("wallp")
         m.expect("TEST launcher ok", 30)
-        m.expect("TEST done", 60)
+        m.expect("TEST done", 120)
         m.photo(f"{out}/installed.png")
     finally:
         m.stop()

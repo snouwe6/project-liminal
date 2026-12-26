@@ -17,8 +17,16 @@ liminal say TEXT [DETAIL]          let the notch say something: "Built", or "Cop
 liminal notch                      open or close the notch
 liminal notch glass|black|interface  what it is made of
 liminal lock                       lock the screen
+liminal update                     bring everything up to date
+liminal undo                       go back to before the last update
 liminal version                    which system this is
 T
+}
+undo() {
+  echo "The system becomes what it was before the last update. Your files stay as they are."
+  read -rp "Go back? [y/N] " answer
+  [[ $answer == [yY]* ]] || { echo "Nothing was changed."; exit; }
+  sudo /usr/lib/liminal/before back && echo "Done. Restart to get there."
 }
 ask() { exec qs -p "${LIMINAL_SHELL:-/usr/share/liminal/shell}" ipc call "$@"; }
 
@@ -42,6 +50,8 @@ case "${1:-help} ${2:-}" in
   "notch ")          ask notch toggle ;;
   "notch glass" | "notch black" | "notch interface") ask notch look "$2" ;;
   "lock "*)          exec loginctl lock-session ;;
+  "update "*)        exec /usr/lib/liminal/update ;;
+  "undo "*)          undo ;;
   "version "*)       . /etc/os-release; echo "$PRETTY_NAME, kernel $(uname -r)" ;;
   "help "* | "-h "* | "--help "*) help ;;
   *) help >&2; exit 2 ;;

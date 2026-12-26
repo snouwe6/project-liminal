@@ -2,6 +2,7 @@ import QtQuick
 import "." as System
 import ".." as Settings
 import "../.." as Shell
+import "../../updates" as Updates
 
 Settings.Modal {
   id: root
@@ -53,7 +54,7 @@ Settings.Modal {
     Settings.Field {
       objectName: "systemUpdates"
       width: parent.width; navigation: true
-      title: "Updates"
+      title: "Updates"; value: Updates.State.summary
       onClicked: Settings.State.openPage("updates")
     }
     Text {
