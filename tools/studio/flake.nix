@@ -14,6 +14,8 @@
           papirus-icon-theme source-serif ibm-plex dbus
         ];
         QT_PLUGIN_PATH = "${pkgs.qt6.qtbase}/lib/qt-6/plugins:${pkgs.qt6.qtsvg}/lib/qt-6/plugins:${pkgs.qt6.qtwayland}/lib/qt-6/plugins";
+        LD_LIBRARY_PATH = "${pkgs.libxkbcommon}/lib"; # for the page of shortcuts, which asks it for the names of keys
+        TZDIR = "${pkgs.tzdata}/share/zoneinfo";
         XKB_CONFIG_ROOT = "${pkgs.xkeyboard_config}/share/X11/xkb";
         XDG_DATA_DIRS = "${pkgs.papirus-icon-theme}/share:${pkgs.kitty}/share:${pkgs.source-serif}/share:${pkgs.ibm-plex}/share";
       };

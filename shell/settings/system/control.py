@@ -59,7 +59,7 @@ def zone(identifier, now):
 
 
 def timezones(current):
-    with open('/usr/share/zoneinfo/zone.tab') as table:
+    with open(os.environ.get('TZDIR', '/usr/share/zoneinfo') + '/zone.tab') as table:
         identifiers = sorted(line.split('\t')[2].strip() for line in table if not line.startswith('#'))
     now = QDateTime.currentDateTimeUtc()
     groups = {}
