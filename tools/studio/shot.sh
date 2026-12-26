@@ -25,6 +25,7 @@ files = ["$repo/system/usr/share/liminal/umbriel/default.toml"]
 mode = "1920x1200@60"
 scale = 1.3333
 T
+export XDG_CONFIG_DIRS=$repo/system/etc/xdg
 export WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 XDG_CURRENT_DESKTOP=umbriel QT_QPA_PLATFORM=wayland
 eval "$(dbus-launch --sh-syntax)"; trap 'kill $DBUS_SESSION_BUS_PID $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$work"' EXIT
 umbriel --overrides "$work/overrides.toml" >"$out/umbriel.log" 2>&1 &

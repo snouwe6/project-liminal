@@ -72,8 +72,9 @@ Item {
     id: card
     anchors.fill: parent
     radius: Settings.Style.radius
-    color: root.hovered ? root.hoverColor : Settings.Style.menuCard
+    color: root.hovered ? root.hoverColor : glass.ready ? "transparent" : Settings.Style.menuCard
     clip: true
+    Shell.Glass { id: glass; anchors.fill: parent; radius: card.radius; visible: Shell.Theme.translucent && !root.hovered }
 
     Behavior on color {
       ColorAnimation {

@@ -13,10 +13,11 @@ layout(std140, binding = 0) uniform buf {
     float bend;      // how far the edge throws the picture
     float shine;     // the light on the edge
     float hold;      // the brightest the pane may be on average, so that white text stays readable
+    float calm;      // how much fine detail steps back: other people's text under ours
     vec2 size;       // of the pane
     vec2 place;      // of the pane on the screen
     vec2 screen;
-    vec2 picture;    // the wallpaper's own size
+    vec2 picture_;   // the wallpaper's own size
     vec4 tint;
 } u;
 layout(binding = 1) uniform sampler2D wallpaper;
@@ -29,7 +30,7 @@ float edge(vec2 p) {
 
 // The wallpaper fills the screen and is cropped, as wallpaper/Content.qml shows it.
 vec2 onPicture(vec2 at) {
-    vec2 shown = u.picture * max(u.screen.x / u.picture.x, u.screen.y / u.picture.y);
+    vec2 shown = u.picture_ * max(u.screen.x / u.picture_.x, u.screen.y / u.picture_.y);
     vec2 uv = (u.place + at - 0.5 * u.screen) / shown + 0.5;
     return 1.0 - abs(1.0 - mod(uv, 2.0));
 }
@@ -52,7 +53,9 @@ void main() {
                      textureLod(wallpaper, onPicture(at + thrown * 1.06), small).b);
 
     // Over a bright place the pane takes away light, evenly and only as much as text needs.
-    float around = dot(textureLod(wallpaper, onPicture(at), 5.5).rgb, vec3(0.2126, 0.7152, 0.0722));
+    vec3 average = textureLod(wallpaper, onPicture(at), 5.5).rgb;
+    float around = dot(average, vec3(0.2126, 0.7152, 0.0722));
+    seen = mix(seen, average, u.calm * (1.0 - curve));
     seen *= mix(min(1.0, u.hold / max(around, 1e-3)), 1.0, 0.35 * curve * curve);
     seen = mix(seen, u.tint.rgb, u.tint.a);
 

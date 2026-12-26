@@ -26,7 +26,7 @@ Unthemed {
   closeHover: accent
   closeHoverBorder: Qt.alpha("#684098", 0.5)
 
-  overlayOpacity: 0.8
+  overlayOpacity: 0.3
   menuCard: Qt.alpha("#494949", 0.5)
   menuControl: Qt.alpha("#56575E", 0.5)
   menuCardHover: Qt.alpha("#707070", 0.5)

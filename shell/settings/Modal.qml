@@ -26,7 +26,7 @@ Rectangle {
   // hit targets stay in step instead of starting another animation each frame.
   implicitHeight: Math.min(contentHeight + bodyTop, availableHeight)
   radius: 32
-  color: fill ? "transparent" : Shell.Theme.colors.modalSurface
+  color: fill || glass.ready ? "transparent" : Shell.Theme.colors.modalSurface
   readonly property Region blurRegion: Region {
     item: root.enabled && root.parent?.opacity > Shell.PanelStyle.blurRevealOpacity
         && root.color.a < 1 ? root : null
@@ -34,7 +34,8 @@ Rectangle {
   }
   onScaleChanged: blurRegion.changed()
 
-  Shell.GradientFill { fill: root.fill }
+  Shell.Glass { id: glass; anchors.fill: parent; radius: root.radius; hold: 0.22; visible: Shell.Theme.translucent }
+  Shell.GradientFill { fill: glass.ready ? null : root.fill }
   // Stop dialog clicks from reaching the outside-dismiss area.
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
   Text {

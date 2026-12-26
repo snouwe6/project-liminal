@@ -91,11 +91,12 @@ Item {
       }
     }
 
+    Shell.Glass { id: glass; anchors.fill: parent; radius: background.radius; visible: Shell.Theme.translucent; z: -2 }
     Shell.GradientFill {
       fill: Settings.Style.menuCardHoverGradient
           && background.gradientReveal > 0 // Bypass gradient rounding artifacts
           ? hoverGradient : null
-      color: root.hovered ? Settings.Style.menuCardHover : Settings.Style.menuCard
+      color: glass.ready ? Qt.alpha(Settings.Style.menuCardHover, root.hovered ? 0.35 : 0) : root.hovered ? Settings.Style.menuCardHover : Settings.Style.menuCard
       // Keep this animation: dynamic stops do not notify the gradient to repaint.
       Behavior on color {
         ColorAnimation {
