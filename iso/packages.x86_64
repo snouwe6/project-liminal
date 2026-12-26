@@ -50,11 +50,12 @@ plasma-pa
 bluedevil
 xdg-desktop-portal-kde
 qt6-wayland
+plasma-keyboard
 quickshell
 noto-fonts
 noto-fonts-emoji
 
 # programs: terminal, files, browser
-kitty
+kwi
 dolphin
 zen-browser-bin

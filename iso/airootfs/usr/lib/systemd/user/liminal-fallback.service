@@ -1,0 +1,11 @@
+[Unit]
+Description=Plasma's panels, because Liminal's desktop keeps failing
+# Until this session ends. Runtime files can outlive it, and the next one deserves a new try.
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/touch %t/liminal-shell-failed
+ExecStart=/usr/bin/systemctl --user --no-block start plasma-plasmashell.service
+ExecStop=/usr/bin/rm -f %t/liminal-shell-failed

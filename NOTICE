@@ -18,6 +18,11 @@ Taken from others, with thanks:
     shell/glass.frag learned three things from its LiquidGlass shader: mirroring at the
     screen's edge, a smaller picture where the rim squeezes it, and light held back for text.
 
+  Sirca Shell, GPL-3.0-or-later, and Eidos, GPL-3.0
+    shell-v1/ and its services: that KWin can be used without Plasma's panels and that these
+    must come back when a shell fails (Sirca Shell), and how a desktop file claims the Meta
+    key (Eidos). Ideas only, no code.
+
   archiso, GPL-3.0-or-later
     iso/ follows its "baseline" profile.
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=Liminal's desktop
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service
+ConditionPathExists=!%t/liminal-shell-failed
+StartLimitIntervalSec=60
+StartLimitBurst=5
+OnFailure=liminal-fallback.service
+
+[Service]
+ExecStart=/usr/bin/qs -n -p /usr/share/liminal/shell
+Restart=on-failure
+RestartSec=1
+# Straight to the next try: only the last failure in a row counts for OnFailure.
+RestartMode=direct
+Slice=session.slice

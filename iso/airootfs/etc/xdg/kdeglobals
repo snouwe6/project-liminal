@@ -1,3 +1,11 @@
+# The dark colours, as the picture is dark.
+[KDE]
+LookAndFeelPackage=org.kde.breezedark.desktop
+
 [General]
-TerminalApplication=kitty
-TerminalService=kitty.desktop
+ColorScheme=BreezeDark
+TerminalApplication=kwi
+TerminalService=org.kde.kwi.desktop
+
+[Icons]
+Theme=breeze-dark

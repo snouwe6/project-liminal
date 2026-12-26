@@ -1,7 +1,7 @@
 // What the launcher finds and in which order, and its sums. Run: node tests/search.mjs
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const source = readFileSync(new URL("../shell/launcher/search.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
+const source = readFileSync(new URL("../shell-v1/search.js", import.meta.url), "utf8").replace(/^\.pragma.*$/m, "");
 const { calculate, score, order } = new Function(source + "; return { calculate, score, order };")();
 
 const sums = {

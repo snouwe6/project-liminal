@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opens the launcher on the screen in use; KDE's own search when our shell is not there.
+screen=$(busctl --user --json=short call org.kde.KWin /KWin org.kde.KWin activeOutputName | jq -r '.data[0]')
+qs -p /usr/share/liminal/shell ipc call launcher toggle "$screen" 2>/dev/null || exec krunner

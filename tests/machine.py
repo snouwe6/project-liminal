@@ -120,6 +120,10 @@ class Machine:
             self.command("send-key", keys=[{"type": "qcode", "data": KEYS.get(c, c)}])
             time.sleep(0.08)
 
+    def press_key(self, *names):
+        """Presses keys together, by QEMU's names for them."""
+        self.command("send-key", keys=[{"type": "qcode", "data": name} for name in names])
+
     def pull_out(self, seconds, i=0):
         """Takes drive i away and gives it back."""
         self.command("device_del", id=f"usb{i}")
@@ -130,6 +134,16 @@ class Machine:
 
     def photo(self, path):
         self.command("screendump", filename=path, format="png")
+
+    def colours(self, *points):
+        """What colour the screen has at these points."""
+        path = f"{self.dir}/screen.ppm"
+        self.command("screendump", filename=path)
+        with open(path, "rb") as f:
+            data = f.read()
+        head = re.match(rb"P6\s+(\d+)\s+(\d+)\s+255\s", data)
+        wide = int(head.group(1))
+        return [tuple(data[head.end() + 3 * (y * wide + x):][:3]) for x, y in points]
 
     def wait_off(self, seconds):
         end = time.time() + seconds
