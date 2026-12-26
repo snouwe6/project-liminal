@@ -1,5 +1,7 @@
 # Installing the early version
 
+> **About an earlier system.** What counts now stands in [v1.md](v1.md), which cannot be installed yet.
+
 This is a first look, not a system to rely on. The installer is plain text; the drawn one comes later.
 
 ## Where it can go

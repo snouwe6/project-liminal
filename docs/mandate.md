@@ -1,5 +1,7 @@
 # What the owner asked for, 2026-12-26
 
+> **About an earlier system.** What counts now stands in [v1.md](v1.md), [notch.md](notch.md) and [touchpad.md](touchpad.md).
+
 Their own words, only shortened where marked. Everything is measured against this. Read it at the start of every session.
 
 > You can choose between two modes: solid black notch, like the color of the edge of my screen. Try to find the color online if possible. Or glass mockup or

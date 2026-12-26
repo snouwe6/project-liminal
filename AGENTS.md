@@ -1,6 +1,8 @@
 # Working on this
 
-Read [docs/mandate.md](docs/mandate.md) first: what the owner wants, and their rules. Then [docs/roadmap.md](docs/roadmap.md) for the current round.
+Read [docs/v1.md](docs/v1.md) first: where it stands. Then [docs/touchpad.md](docs/touchpad.md) and [docs/notch.md](docs/notch.md): what is being built. Where
+[docs/mandate.md](docs/mandate.md) and [docs/roadmap.md](docs/roadmap.md) disagree with them, they are older and don't count. `shell/`, `system/` and `installer/`
+belong to that older system: kept, not used.
 
 ## Before a change
 1. **Look at the others**, in their code and not only their README: Omarchy, Ryoku, Pond; then CachyOS; then the web. How does it work, what does a person do with
@@ -12,7 +14,7 @@ Read [docs/mandate.md](docs/mandate.md) first: what the owner wants, and their r
 - Short and plain. If a line needs a clever trick, look for another way.
 - A comment says why, in one or two sentences, and who proved it. Never what the line does.
 - Defaults live in `/usr`, a person's own settings in `/etc` and their home. No update writes there.
-- One place for each fact: package sources in `system/etc/pacman.conf`, packages in `build/packages`, colours and sizes in the shell's theme.
+- One place for each fact: package sources in `iso/airootfs/etc/pacman.conf`, packages in `iso/packages.x86_64`, colours and sizes in `shell-v1/Look.qml`.
 
 ## Looks and words
 - The skill `os-design`. Everything a person sees goes through it: windows, texts, error messages, this repository's pages.
@@ -24,5 +26,5 @@ Read [docs/mandate.md](docs/mandate.md) first: what the owner wants, and their r
 Nothing private goes in here: no names, addresses, data places or logs from a real machine.
 
 ## Seeing it
-`nix develop ./tools/studio -c tools/studio/shot.sh OUT [steps.sh]` starts the shell in an Umbriel without a screen and takes pictures, in seconds. The same
-happens for the whole system in `tests/start.sh`, in minutes.
+`tests/try.py OUT STEPS` starts the ISO that was built last, puts this folder's files in with `restart()`, and runs a small Python file of steps: a try in a minute,
+without a new ISO. `tests/pages.py`, `tests/look.py` and `tests/row.py` work there too. `tests/boot.sh OUT` asks a finished ISO everything, in about three minutes.

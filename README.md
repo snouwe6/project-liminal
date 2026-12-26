@@ -1,58 +1,69 @@
 <img src="docs/media/gallery.webp" width="100%" alt="A gallery wall. A stormy landscape in a gold frame, and beside it a small label: Untitled (Liminal), 2026. Arch Linux on laptop. A desktop that hangs back, so you can look at the picture.">
 
-Project Liminal is an Arch-based system for laptops, built in the open. It is made on one and for one; the installer looks at yours and brings what it needs. The name is a working title; the real one comes later. The wallpaper is the main event. Around it sit a narrow sidebar and a
-notch that show up when they have something to say and step aside when they don't.
+Project Liminal is a Linux system for a laptop, carried by its touchpad. Windows stand side by side in one row, and three fingers pull the row
+along. A notch at the upper edge holds everything else. The name is a working title.
 
-It is **not ready for daily use**. An early version installs and starts; each change is tested that way. How to try it, and what is missing: [installing](docs/install.md).
+It **cannot be installed yet**. It starts from a stick, changes nothing on the computer, and has only run in virtual machines so far.
 
-## The first room
+![A terminal on the left and the settings on the right, both see-through, with the gap between them near the middle and a stormy painting behind](docs/media/row-held.webp)
+*The row, held between two windows by three fingers.*
 
-The installer is meant to look like the system it installs: the notch counts the steps, and every answer becomes a card in the sidebar.
-These are drawings, not screenshots. Real ones replace them as the parts are finished.
+## The idea
 
-| | |
-|---|---|
-| ![Start screen with the words Make it yours](docs/media/installer-1.webp) | ![A map of the drive; the part to use is lit up, the others stay](docs/media/installer-2.webp) |
-| ![Switches for wallpapers, browsers and projects to bring along](docs/media/installer-4.webp) | ![Writing the system: 64 percent, with a line for the speed](docs/media/installer-6.webp) |
+> Two fingers move what is in a window. Three move the place. Four hold the window.
 
-## What works today
+No title bars, no windows on top of each other, no panel. Black, greys and dots; red only when something is wrong. The painting is what you look at.
 
 | | |
 |---|---|
-| **Base** | Arch, with CachyOS's kernel and its packages for processors with AVX2, and the window manager [Umbriel](https://github.com/noctalia-dev/umbriel) |
-| **Installing** | One finished image, written in one go: into free space, where the systems you already have stay as they are, or onto a whole drive, which it erases. |
-| **Your parts** | The installer finds AMD and NVIDIA graphics and other makers' Wi-Fi, and asks before it adds what they need. Nothing missing, nothing asked. |
-| **Tuning** | For a laptop with fast and slow cores and a system drive on USB. Every setting says why it is there and who proved it: [`system/`](system/) |
-| **Proof** | Each change is installed in virtual machines: next to two other systems, beside a stand-in for Windows, and onto an empty drive. The others are compared byte for byte, and Liminal is started |
+| ![Settings in the middle of the row](docs/media/row.webp) | ![The notch, opened to live pictures of two windows](docs/media/windows.webp) |
+| One window in use, its neighbours dimmed | Every open window, live, in the notch |
 
-What comes next, in order: [the roadmap](docs/roadmap.md).
+## What is there
+
+| | |
+|---|---|
+| **The row** | Three fingers, Meta+Left and Meta+Right, or a click on a neighbour. A question goes along with its window; a film is left alone |
+| **The notch** | The time, and what programs have to say. Pull it down, or press Meta: programs and search, windows, controls, messages, the month |
+| **One look** | The same black, the same letters in files, settings, terminal, lock and sign-in |
+| **Underneath** | Arch with CachyOS's kernel and packages for processors with AVX2; KDE's KWin and services on Wayland; our own shell in Quickshell |
+
+## What is missing
+
+- Installing, and starting from a drive. In the notch: Wi-Fi and Bluetooth at a glance, brightness, tray icons.
+- Four fingers that carry a window, and three that bring the notch from anywhere: [the touchpad](docs/touchpad.md).
+- A real laptop. How three fingers feel, nobody knows until then.
+
+## Try it
+
+There is no download yet. This builds it in an Arch container, on any Linux with systemd (`systemd-nspawn`), and needs about 15 GB. The first
+time, `ARCH_BOOTSTRAP` names Arch's [bootstrap archive](https://archlinux.org/download/), `archlinux-bootstrap-x86_64.tar.zst`:
+
+```sh
+sudo ARCH_BOOTSTRAP=/path/to/archive build/arch build/build.sh out   # makes out/liminal.iso, about 1.8 GB
+sudo build/arch tests/boot.sh out                                    # starts it in a virtual machine and asks it 104 things
+```
+
+Do not run `build/build.sh` straight on an Arch you use: it trusts CachyOS's key there, adds a user and updates packages. The ISO needs a
+processor with AVX2, UEFI, and Secure Boot switched off.
 
 ## Look around
 
 | Folder | |
 |---|---|
-| [`system/`](system/) | Our files, laid out as they lie on the drive |
-| [`shell/`](shell/) | Sidebar, notch, settings and lock screen, in Quickshell; grown from Pond's |
-| [`build/`](build/) | Makes the image and the ISO |
-| [`installer/`](installer/) | Puts it on a drive |
-| [`iso/`](iso/) | What starts from the stick |
-| [`tests/`](tests/) | Virtual machines that install, start and look |
-| [`docs/`](docs/) | The rules, the roadmap, the decisions and what was found out |
+| [`iso/`](iso/) | The system: packages, settings, and the row in `airootfs/usr/share/kwin/scripts` |
+| [`shell-v1/`](shell-v1/) | The notch |
+| [`build/`](build/) | Makes the ISO |
+| [`tests/`](tests/) | Virtual machines that start it, touch it and look |
+| [`docs/`](docs/) | [Where it stands](docs/v1.md), [the notch](docs/notch.md), [the touchpad](docs/touchpad.md) |
 
-To build it yourself you need Docker and about 10 GB:
-
-```sh
-docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -c '
-  pacman-key --init && pacman-key --populate archlinux
-  pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs archiso grub cmake ninja qt6-declarative networkmanager-qt
-  build/recipes.sh out && build/image.sh out && build/iso.sh out'
-```
+`shell/`, `system/` and `installer/` are an earlier system on another window manager. They are kept, not used.
 
 ## Standing on
 
-[Omarchy](https://github.com/omacom/omarchy) for getting the small things right, [Ryoku](https://github.com/Ryoku-dev/ryoku) for its care with other people's
-drives, [Pond](https://github.com/bflycomputer/pond-interface) for the sidebar and its calm, and [CachyOS](https://github.com/CachyOS) for speed. What was taken
-from whom stands in [NOTICE](NOTICE).
+[NIHIL](https://github.com/poligle/Nihil-Shell) for the look, [Karousel](https://github.com/peterfajdiga/karousel) for the row, [Darkly](https://github.com/Bali10050/Darkly)
+for the programs, [Omarchy](https://github.com/omacom/omarchy) for getting the small things right, [Ryoku](https://github.com/Ryoku-dev/ryoku) for its care with other
+people's drives, and [CachyOS](https://github.com/CachyOS) for speed. What was taken from whom stands in [NOTICE](NOTICE).
 
 On the wall: Albert Bierstadt, *Buffalo Trail: The Impending Storm*, 1869.
 

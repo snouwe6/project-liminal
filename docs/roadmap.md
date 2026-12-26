@@ -1,5 +1,7 @@
 # Roadmap
 
+> **About an earlier system.** What counts now stands in [v1.md](v1.md), [notch.md](notch.md) and [touchpad.md](touchpad.md).
+
 Rounds, each finished before the next: looked up in Omarchy, Ryoku and Pond, then CachyOS and the web; a test that failed first; the small things; pictures looked
 at. `○` open, `◐` working on it, `●` proven.
 
