@@ -6,12 +6,33 @@ VARS = "/usr/share/edk2/x64/OVMF_VARS.4m.fd"
 KEYS = {" ": "spc", "\n": "ret", "-": "minus", "/": "slash", ".": "dot"}
 
 
+# Terminal codes: ESC [ ... letter, ESC ] or P ... end mark, and ESC with one sign.
+CODE = re.compile(r"\x1b(\[[0-?]*[ -/]*[@-~]|[\]P][^\x07\x1b]*(\x07|\x1b\\)|[ -/]*[0-OQ-Z\\^-~])")
+
+
+def plain(text):
+    """Takes colours and other codes out; returns the text and a code that is not complete yet.
+
+    >>> whole = "a\x1b[1mb\x1b]3008;x=1\x1b\\\\\x1b[=3h\x1b[!p\x1b(Bc\x1b[0m"
+    >>> def in_two(n):
+    ...     first, rest = plain(whole[:n])
+    ...     return first + plain(rest + whole[n:])[0]
+    >>> {in_two(n) for n in range(len(whole) + 1)}
+    {'abc'}
+    """
+    text = CODE.sub("", text)
+    start = text.find("\x1b")
+    if start < 0 or len(text) - start > 500:  # none, or not a code after all
+        return text.replace("\x1b", ""), ""
+    return text[:start], text[start:]
+
+
 class Machine:
     """Drives hang on USB, as on the laptop. The first one is started from."""
 
     def __init__(self, *drives, log, serial_login=False):
         self.dir = tempfile.mkdtemp()
-        self.log, self.seen, self.at = open(log, "wb"), "", 0
+        self.log, self.seen, self.rest, self.at = open(log, "wb"), "", "", 0
         firmware = f"{self.dir}/vars"
         subprocess.run(["cp", VARS, firmware], check=True)
         cmd = ["qemu-system-x86_64", "-machine", "q35", "-m", "3072", "-smp", "2",
@@ -62,7 +83,8 @@ class Machine:
             time.sleep(0.2)
         self.log.write(data)
         self.log.flush()
-        self.seen += re.sub(r"\x1b\[[0-9;?]*[a-zA-Z]", "", data.decode(errors="replace"))
+        text, self.rest = plain(self.rest + data.decode(errors="replace"))
+        self.seen += text
 
     def expect(self, pattern, seconds):
         """Waits for text after what was found last; returns the match."""
