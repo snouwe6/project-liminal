@@ -36,4 +36,6 @@ for n in sam a_b x-1; do good_name "$n"; is "name $n" $? 0; done
 for n in "" Sam 1a root "a b" 'x;y' ../x; do good_name "$n"; is "no name '$n'" $? 1; done
 is "zone by city" "$(ZONES=$work/z; mkdir -p "$work/z/Europe"; touch "$work/z/Europe/Paris" "$work/z/UTC"; ZONES=$ZONES zone paris)" "Europe/Paris"
 is "unknown zone" "$(ZONES=$work/z zone nowhere)" ""
+# The live system must keep the stick: our image lies on it, beside the live system.
+if grep -h "^ *linux " "$here"/../iso/grub/*.cfg | grep -qv "copytoram=n"; then echo "BAD  a menu entry lets go of the stick"; bad=1; else echo "ok   every menu entry keeps the stick"; fi
 exit $bad
