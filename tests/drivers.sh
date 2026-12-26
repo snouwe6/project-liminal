@@ -24,4 +24,8 @@ is "each thing once, and its sound part is not a graphics chip" "$(finds)" "NVID
 Qualcomm Wi-Fi	linux-firmware-atheros"
 is "all of them, for the stick" "$(finds all | wc -w)" 9
 for p in $(finds all); do sed 's/#.*//' "$here/../build/packages" | grep -qw -- "$p" && is "$p is not in the image already" yes no; done
+# archiso takes the right to run from every file its profile does not name.
+while read -r file; do
+  is "$file can be run from the stick" "$(grep -c "\[\"$file\"\]=\"0:0:755\"" "$here/../iso/profiledef.sh")" 1
+done < <(grep -o 'airootfs/usr/[^"]*' "$here/../build/iso.sh" | sed 's/^airootfs//')
 exit $bad

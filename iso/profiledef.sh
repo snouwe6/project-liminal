@@ -12,4 +12,4 @@ bootmodes=('uefi.grub')
 pacman_conf="pacman.conf"
 airootfs_image_type="erofs"
 airootfs_image_tool_options=('-zzstd,level=12')
-file_permissions=(["/etc/shadow"]="0:0:400" ["/usr/local/bin/install-liminal"]="0:0:755")
+file_permissions=(["/etc/shadow"]="0:0:400" ["/usr/local/bin/install-liminal"]="0:0:755" ["/usr/lib/liminal/drivers"]="0:0:755")
