@@ -99,6 +99,9 @@ Singleton {
     keyboardOutputVolumeChanged(outputVolume);
   }
 
+  // From a button that shows the result itself.
+  function toggleMuteQuietly() { if (hasOutput) sink.audio.muted = !sink.audio.muted; }
+
   function toggleInputMute() {
     if (!hasInput) return;
     source.audio.muted = !source.audio.muted;

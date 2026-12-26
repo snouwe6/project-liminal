@@ -13,7 +13,8 @@ liminal sidebar                    fold or unfold the sidebar
 liminal wifi|sound|bluetooth       open or close a panel beside the sidebar
 liminal calendar|battery|notifications
 liminal say TEXT [DETAIL]          let the notch say something: "Built", or "Copying" 40%
-liminal notch glass|black|interface  what the notch is made of
+liminal notch                      open or close the notch
+liminal notch glass|black|interface  what it is made of
 liminal lock                       lock the screen
 liminal version                    which system this is
 T
@@ -36,6 +37,7 @@ case "${1:-help} ${2:-}" in
   "sound "*)         ask panel toggle audio ;;
   "wifi "* | "bluetooth "* | "calendar "* | "battery "* | "notifications "*) ask panel toggle "$1" ;;
   "say "?*)          ask notch say "$2" "${3:-}" ;;
+  "notch ")          ask notch toggle ;;
   "notch glass" | "notch black" | "notch interface") ask notch look "$2" ;;
   "lock "*)          exec loginctl lock-session ;;
   "version "*)       . /etc/os-release; echo "$PRETTY_NAME, kernel $(uname -r)" ;;

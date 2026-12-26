@@ -21,7 +21,7 @@ MODIFIERS = {'mod': 'Mod', 'super': 'Mod', 'win': 'Mod', 'ctrl': 'Ctrl', 'contro
 NAMES = {
     'Programs': {
         'spawn kitty --single-instance': 'Terminal', 'scratchpad-toggle terminal': 'Terminal from above',
-        'spawn liminal settings': 'Settings', 'spawn liminal sidebar': 'Fold the sidebar',
+        'spawn liminal settings': 'Settings', 'spawn liminal sidebar': 'Fold the sidebar', 'spawn liminal notch': 'Open the notch',
         'spawn liminal lock': 'Lock the screen', 'cheatsheet-toggle': 'Show all shortcuts',
     },
     'Windows': {

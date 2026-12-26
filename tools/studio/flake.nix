@@ -11,7 +11,7 @@
           quickshell umbriel.packages.x86_64-linux.default grim wlrctl kitty jq cmake ninja gcc pkg-config wayland
           qt6.qtbase qt6.qtdeclarative qt6.qtsvg qt6.qtwayland qt6.qtmultimedia qt6.qt5compat qt6.qtshadertools
           kdePackages.networkmanager-qt (python3.withPackages (p: [ p.pygobject3 p.dbus-python p.pillow p.pyqt6 ]))
-          papirus-icon-theme source-serif ibm-plex dbus
+          papirus-icon-theme source-serif ibm-plex dbus pipewire wireplumber
         ];
         QT_PLUGIN_PATH = "${pkgs.qt6.qtbase}/lib/qt-6/plugins:${pkgs.qt6.qtsvg}/lib/qt-6/plugins:${pkgs.qt6.qtwayland}/lib/qt-6/plugins";
         LD_LIBRARY_PATH = "${pkgs.libxkbcommon}/lib"; # for the page of shortcuts, which asks it for the names of keys

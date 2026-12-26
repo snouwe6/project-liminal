@@ -121,6 +121,7 @@ copy_to_clipboard = true
 "Mod+D" = { action = "scratchpad-toggle terminal", repeat = false }
 "Mod+Comma" = { action = "spawn liminal settings", repeat = false }
 "Mod+S" = { action = "spawn liminal sidebar", repeat = false }
+"Mod+Shift+S" = { action = "spawn liminal notch", repeat = false }
 "Mod+K" = { action = "cheatsheet-toggle", repeat = false }
 
 "Mod+W" = { action = "window-close", repeat = false }

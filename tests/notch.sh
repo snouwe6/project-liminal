@@ -36,6 +36,38 @@ is "the look is kept" "$(jq -r .look "$XDG_CONFIG_HOME/liminal/notch.json")" int
 liminal notch purple 2>/dev/null; is "an unknown look changes nothing" "$(state .look)" interface
 liminal notch glass
 
-umbriel msg action keyboard-layout-next >/dev/null 2>&1 # one language only: nothing to say
-sleep 0.3; liminal settings appearance; sleep 2; picture notch-settings; liminal settings
+liminal volume up; sleep 0.5; is "volume is said" "$(state '.level > 0')" true; picture notch-volume
+liminal volume mute; sleep 0.4; is "muted is said" "$(state .detail)" Muted; liminal volume mute
+liminal mic; sleep 0.3; is "microphone off is said" "$(state .text)" "Microphone off"; liminal mic
+sleep 3; pw-record --target pretend-Source /dev/null >/dev/null 2>&1 & recorder=$!
+sleep 1.2; is "who listens is said" "$(state .detail)" "is listening"; sleep 3
+is "and stays marked" "$(state .height)" 22; picture notch-listening
+kill $recorder; sleep 0.8; is "until it stops" "$(state '"\(.height) \(.text)"')" "$rest "
+
+# Opened: by the pointer, a command or a key. A player that only pretends notes its buttons.
+to() { wlrctl pointer move -9000 -9000; wlrctl pointer move "$1" "$2"; sleep 0.2; }
+python3 "$repo/tests/player.py" "$work/pressed" "file://$repo/wallpapers/storm.jpg" &
+sleep 1; is "a new song is said" "$(state .text)" "Clair de lune"; picture notch-song
+to 720 2; wlrctl pointer click; sleep 0.7
+is "a click opens it" "$(state .open)" true; picture notch-open
+size=$(state '.height | floor'); to "$(state .next.x)" "$(state .next.y)"; wlrctl pointer click; sleep 0.4
+is "next song" "$(cat "$work/pressed" 2>/dev/null)" next
+is "and stays open" "$(state .open)" true
+to 200 700; wlrctl pointer click; sleep 0.6; is "a click beside it closes" "$(state .open)" false
+liminal notch; sleep 0.6; is "a command opens it" "$(state .open)" true
+picture notch-open-again
+is "the glass does not show its own old shape" "$(python3 - "$out/notch-open.png" "$out/notch-open-again.png" <<'P'
+import sys
+from PIL import Image, ImageChops
+one, two = (Image.open(p).convert('RGB').crop((860, 0, 1060, 60)) for p in sys.argv[1:])
+print('same' if max(high for _, high in ImageChops.difference(one, two).getextrema()) < 12 else 'different')
+P
+)" same
+is "as large as before" "$(state '.height | floor')" "$size"
+liminal say "Not now"; sleep 0.3; is "news waits while it is open" "$(state '.height | floor')" "$size"
+liminal notch; sleep 0.6; is "and closes it" "$(state .open)" false
+for look in black interface; do liminal notch $look; liminal notch; sleep 0.7; picture "notch-open-$look"; liminal notch; sleep 0.4; done
+liminal notch glass
+
+liminal settings appearance; sleep 2; picture notch-settings; liminal settings
 [ $bad = 0 ] && echo "ok   notch" || exit 1

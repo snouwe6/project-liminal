@@ -73,10 +73,12 @@ ShellRoot {
       const share = /^(\d{1,3})%$/.exec(detail);
       Notch.State.say({text: text, detail: detail, level: share ? Number(share[1]) / 100 : -1});
     }
+    function toggle(): void { Notch.State.toggle(""); }
     function look(name: string): void { Notch.State.choose(name); }
     function state(): string {
-      const here = root.notches.find(n => n.speaking) ?? root.notches[0];
-      return JSON.stringify({look: Notch.State.look, text: Notch.State.now?.text ?? "", level: Notch.State.now?.level ?? -1,
+      const here = root.notches.find(n => n.grown) ?? root.notches[0];
+      return JSON.stringify({look: Notch.State.look, text: Notch.State.now?.text ?? "", detail: Notch.State.now?.detail ?? "", level: Notch.State.now?.level ?? -1,
+                             open: Notch.State.opened !== "", next: here?.placeOfNext(),
                              width: here?.shapeWidth ?? 0, height: here?.shapeHeight ?? 0});
     }
   }

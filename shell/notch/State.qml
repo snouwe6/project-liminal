@@ -18,9 +18,21 @@ Singleton {
   readonly property var looks: ["glass", "black", "interface"]
   property string look: "glass"
 
+  // The screen it is open on, or none.
+  property string opened: ""
+  function toggle(output) {
+    const here = output || Compositor.focusedOutputName || Quickshell.screens[0].name;
+    opened = opened === here ? "" : here;
+  }
+  onOpenedChanged: {
+    Appearance.State.notchOutput = opened;
+    if (opened) now = null;
+  }
+
   // {text, detail, icon, picture, level, colour, output}. level from 0 to 1 draws a bar.
   property var now: null
   function say(news) {
+    if (opened) return; // it shows all of this itself, and what you do there is not news
     now = Object.assign({text: "", detail: "", icon: "", picture: "", level: -1, colour: Theme.colors.text,
                          output: Compositor.focusedOutputName}, news);
     leave.interval = now.level >= 0 ? 1400 : 2600;
@@ -135,7 +147,11 @@ Singleton {
   readonly property var listeners: _recorders.filter(node => node.properties["stream.capture.sink"] !== "true"
       && node.properties["stream.monitor"] !== "true")
       .map(node => node.properties["application.name"] || node.name)
-  readonly property bool listening: listeners.length > 0
+  // PipeWire takes a new stream away and brings it back within milliseconds, and says only then
+  // what it records.
+  property bool listening: false
+  onListenersChanged: settle.restart()
+  Timer { id: settle; interval: 250; onTriggered: root.listening = root.listeners.length > 0 }
   onListeningChanged: if (listening)
     say({icon: icon("notch/microphone"), text: listeners[0], detail: "is listening", colour: "#FFB35C"})
 }

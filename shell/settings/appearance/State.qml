@@ -20,6 +20,9 @@ Singleton {
   property string pendingBrightnessOutput: ""
   property bool draggingBrightness: false
   property string error: ""
+  // The screen whose brightness is shown: that of the settings, or of the open notch.
+  property string notchOutput: ""
+  readonly property string output: Settings.State.opened ? Settings.State.outputName : notchOutput
   signal keyboardBrightnessChanged(string outputName, real value)
   readonly property bool pickingWallpaper: picker.running
   readonly property bool busy: action.running || picker.running
@@ -33,6 +36,7 @@ Singleton {
     if (active) { expandedSection = ""; error = ""; settleDelay.restart(); }
     else settleDelay.stop();
   }
+  onNotchOutputChanged: if (notchOutput) settleDelay.restart()
   // DDC/CI brightness reads stall the GPU's display driver for a few hundred
   // ms, freezing every animating window. Only query once the page is static.
   Timer { id: settleDelay; interval: Settings.Style.closeDuration + 60; onTriggered: root.refresh() }
@@ -58,12 +62,12 @@ Singleton {
   Process {
     id: query
     property string outputName
-    onExited: if (root.active && outputName !== Settings.State.outputName) root.refresh()
+    onExited: if (root.active && outputName !== root.output) root.refresh()
     stdout: StdioCollector {
       onStreamFinished: {
         try {
           const result = JSON.parse(text);
-          if (query.outputName !== Settings.State.outputName) return;
+          if (query.outputName !== root.output) return;
           if (result.error) { root.error = result.error; return; }
           root.display = result;
           if (!root.draggingBrightness && root.pendingBrightness < 0 && !brightnessWriter.running && result.brightness !== null)
@@ -123,8 +127,8 @@ Singleton {
     } catch (exception) { error = failure; }
   }
   function refresh() {
-    if (query.running || brightnessWriter.running || draggingBrightness || !Settings.State.outputName) return;
-    query.outputName = Settings.State.outputName;
+    if (query.running || brightnessWriter.running || draggingBrightness || !root.output) return;
+    query.outputName = root.output;
     query.command = ["python3", Quickshell.shellDir + "/settings/appearance/control.py", "status", query.outputName,
         cachedDevice(query.outputName)];
     query.running = true;
@@ -159,7 +163,7 @@ Singleton {
   function setBrightness(value) {
     brightness = Math.max(0.01, Math.min(1, value));
     pendingBrightness = brightness;
-    pendingBrightnessOutput = Settings.State.outputName;
+    pendingBrightnessOutput = root.output;
     brightnessDelay.restart();
   }
   function flushBrightness() {

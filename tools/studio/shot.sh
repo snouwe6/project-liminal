@@ -33,9 +33,15 @@ T
 export XDG_CONFIG_DIRS=$repo/system/etc/xdg
 export WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 XDG_CURRENT_DESKTOP=umbriel QT_QPA_PLATFORM=wayland
 eval "$(dbus-launch --sh-syntax)"; trap 'kill $DBUS_SESSION_BUS_PID $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$work"' EXIT
+umbriel config validate >"$out/validate.log" 2>&1 || { echo "BROKEN: Umbriel refuses the settings"; cat "$out/validate.log"; exit 1; }
 umbriel --overrides "$work/overrides.toml" >"$out/umbriel.log" 2>&1 &
 for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 0.1; done
 export WAYLAND_DISPLAY=wayland-0 UMBRIEL_SOCKET=$XDG_RUNTIME_DIR/umbriel-wayland-0.sock
+# Sound, into a loudspeaker and from a microphone that only pretend.
+pipewire >"$out/sound.log" 2>&1 & sleep 0.5; wireplumber >>"$out/sound.log" 2>&1 & sleep 0.5
+for kind in Sink Source; do
+  pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=pretend-$kind node.description=\"Pretend $kind\" media.class=Audio/$kind object.linger=true audio.position=[FL FR] }" >>"$out/sound.log" 2>&1
+done
 qs -p "$repo/shell" >"$out/shell.log" 2>&1 &
 cp "$repo"/shell/*.qsb "$out/"
 picture() { grim "$out/$1.png"; }
