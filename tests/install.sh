@@ -74,14 +74,15 @@ T
 umount -R "$m"; detach
 
 PYTHONPATH=$here python3 "$here/install.py" start - "$disk" "$out"
-# Two more starts: the system before the update, which then goes back, and what it went back to.
-for turn in 2 3; do PYTHONPATH=$here python3 "$here/install.py" again - "$disk" "$out/start-$turn.log"; done
-cat "$out"/start-[23].log >> "$out/installed.log"
+# Three more starts: the system before the update, which then goes back, what it went back to,
+# and the careful start, on the plain drive.
+for turn in 2 3 4; do PYTHONPATH=$here python3 "$here/install.py" again - "$disk" "$out/start-$turn.log"; done
+cat "$out"/start-[234].log >> "$out/installed.log"
 grep -ao "TEST .*" "$out/installed.log" | tr -d '\r'
 has() { if grep -aq "TEST $1" "$out/installed.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
 has "immortal: Immortal is on"; has "mounted from: /dev/mapper/system-part4\[/@\] /dev/mapper/system-part4\[/@home\]"; has "its report: .*out for 4"; has "drive errors: 0"; has "pulled: [0-9]* blocks good, desktop 1"
 has "sign-in drawn"; has "keyring: kept"; has "lock closed: true"; has "lock open: false"; has "admin refuses a wrong one"; has 'admin: root, window "open":false'; has "umbriel ok"; has "window ok"; has "sidebar ok"; has "root login: L"; has "sudo: root"; has "home: /@home owned by tester"
 has "size: 2[34] GB"; has "zone: .*Europe/Paris"; has "kernel copy again: ok, efi free"
-has "update: complete, 2 in /@"; has "start 2: 1 in /@before, went back"; has "start 3: 1 in /@"
+has "update: complete, 2 in /@"; has "start 2: 1 in /@before, went back"; has "start 3: 1 in /@"; has "start 4: careful, from /dev/sda4\[/@\], Immortal inactive, 0 failed"
 grep -aqE "TEST failed services: *.?$" "$out/installed.log" && echo "ok   no failed services" || { echo "BAD  failed services"; bad=1; }
 exit $bad

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepares the installed system at folder $1 for a real update: a small package source inside it
-# with version 2 of a package it has as version 1. Then three starts: update, earlier system, back.
+# with version 2 of a package it has as version 1. Then four starts: update, earlier system, back, and the careful one.
 set -euo pipefail
 m=$1; work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 package() { # name version folder
@@ -33,7 +33,7 @@ runuser -u tester -- liminal update <<<y > /tmp/update 2>&1 || tail -30 /tmp/upd
 say "update: $(cat "$XDG_RUNTIME_DIR/liminal-update"), $(here)"
 touch /home/updated; choose 5
 T
-# The other two starts.
+# The other three starts.
 cat > "$m/usr/local/bin/look-back" <<'T'
 #!/bin/bash
 . /usr/local/bin/look-common
@@ -41,7 +41,11 @@ if [[ $(findmnt -no FSROOT /) == /@before ]]; then
   before=$(here)
   /usr/lib/liminal/before back > /dev/ttyS0 2>&1 && say "start 2: $before, went back"
   choose 3
-else say "start 3: $(here)"; fi
+elif grep -q "immortal=" /proc/cmdline; then
+  say "start 3: $(here)"; choose 4
+else
+  say "start 4: careful, from $(findmnt -no SOURCE /), Immortal $(systemctl is-active immortal.service), $(systemctl --failed --quiet | wc -l) failed"
+fi
 systemctl poweroff
 T
 chmod 755 "$m/usr/local/bin/look-back"

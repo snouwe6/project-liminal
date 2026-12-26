@@ -51,7 +51,7 @@ if step == "install":
 elif step == "again":
     m = Machine(disk, log=out)
     try:
-        m.expect("TEST start [23]:", 180)
+        m.expect("TEST start [234]:", 180)
         m.wait_off(90)
     finally:
         m.stop()
