@@ -71,5 +71,16 @@ if [ -f /usr/local/bin/touchpad ]; then
   done
   say "keyring: $(pgrep -u tester -x gnome-keyring-d >/dev/null && echo runs || echo missing)"
 fi
+# A program asks to be administrator. Whoever runs the machine types a wrong password, then the right one.
+if [[ $(passwd -S tester) == "tester P"* ]]; then
+  runuser -u tester -- liminal launcher # close it
+  runuser -u tester -- umbriel msg spawn "sh -c 'pkexec id -un > /tmp/admin'" >/dev/null 2>&1
+  admin() { runuser -u tester -- timeout 2 qs -p /usr/share/liminal/shell ipc call admin state 2>/dev/null; }
+  for _ in $(seq 20); do [[ $(admin) == *'"open":true'* ]] && break; sleep 0.5; done
+  say "admin asks: $(admin)"
+  for _ in $(seq 40); do [[ $(admin) == *'"again":true'* ]] && { say "admin refuses a wrong one"; break; }; sleep 0.5; done
+  for _ in $(seq 40); do [ -s /tmp/admin ] && break; sleep 0.5; done
+  say "admin: $(cat /tmp/admin), window $(admin | grep -o '"open":[a-z]*')"
+fi
 [ -f /usr/local/bin/look-last ] && . /usr/local/bin/look-last
 say "done"

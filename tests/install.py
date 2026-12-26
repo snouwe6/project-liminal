@@ -67,6 +67,10 @@ else:
         time.sleep(1)
         m.press("wallp")
         m.expect("TEST launcher ok", 30)
+        m.expect("TEST admin asks", 60); time.sleep(1)
+        m.press("wrong1\n"); m.expect("TEST admin refuses", 40)
+        m.photo(f"{out}/admin.png")
+        m.press("zebra71\n"); m.expect("TEST admin: ", 40)
         m.expect("TEST done", 120)
         m.photo(f"{out}/installed.png")
     finally:

@@ -11,6 +11,7 @@ import "settings/system" as System
 import "notifications" as Notifications
 import "notch" as Notch
 import "launcher" as Launcher
+import "admin" as Admin
 import Liminal.Wallpaper as Wallpaper
 import Liminal.System
 
@@ -19,6 +20,7 @@ ShellRoot {
   property bool expanded: true
 
   Shortcuts {}
+  Admin.Window {}
 
   Logind {
     id: logind
