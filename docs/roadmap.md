@@ -12,11 +12,11 @@ at. `○` open, `◐` working on it, `●` proven.
 | ◐ 5 | **Notch**, one with the sidebar; launcher | black, glass and sidebar colour; both work, four fingers down open the notch |
 | ○ 6 | **Context**: the table below | each line has a test |
 | ○ 7 | **Programs**: browser, terminal, files, phone; more to choose from | each one opens a window in the test |
-| ○ 8 | **Looks after itself**: memory, and a system drive that may be pulled out | the drive is taken away and given back in a virtual machine |
+| ◐ 8 | **Looks after itself**: memory, and a system drive that may be pulled out | the drive is taken away and given back in a virtual machine |
 | ○ 9 | **Installer with a face** | the installation test, driven through its windows |
 | ○ 10 | **From the power button to the desktop** in one look | no flash and no change of style between boot menu, start-up picture and login |
 | ○ 11 | **Wallpapers**: collection, sorting, search; pictures that change with the day (morning, midday, evening, night), first as a list of pairs for the owner | found by what they show, by colour and by brightness |
-| ○ 12 | **Other computers**: AMD, NVIDIA, a whole empty drive | installation test for each |
+| ◐ 12 | **Other computers**: AMD, NVIDIA, free space, a whole empty drive | installation test for each |
 
 ## Context
 Sidebar and notch are one helper. The notch says what happens now; what stays true for a while moves into the sidebar as a card and leaves when it is over.
