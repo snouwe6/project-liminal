@@ -45,6 +45,10 @@ Singleton {
       })).sort((a, b) => a.output.localeCompare(b.output) || a.idx - b.idx);
       break;
     case "windows":
+      _put("hiddenWindows", data.filter(w => w.scratchpad === "hidden").map(w => {
+        const info = _appInfo(w.app_id || "");
+        return {winId: w.id, title: w.title || "", iconName: info.iconName, iconSource: info.iconSource};
+      }));
       _windows = data.filter(w => w.workspace && !w.scratchpad).reduce((all, w) => {
         all[w.id] = {
           id: w.id, pid: w.pid, workspaceId: w.workspace, appId: w.app_id || "", title: w.title || "",
@@ -122,7 +126,18 @@ Singleton {
   function _place(workspace) { return {workspace: workspace.idx, output: workspace.output}; }
   function _workspace(id) { return workspaces.find(w => w.id === id); }
 
-  function focusWindow(id) { _run([["window-focus", {window: id}]]); }
+  // Windows put away with "Hide window". Umbriel remembers where each came from.
+  property var hiddenWindows: []
+  // The same list again must not rebuild the icons under a finger.
+  function _put(name, value) { if (JSON.stringify(root[name]) !== JSON.stringify(value)) root[name] = value; }
+
+  function focusWindow(id) {
+    const focus = ["window-focus", {window: id}], hidden = {scratchpad: "hidden"};
+    if (!hiddenWindows.some(w => w.winId === id)) return _run([focus]);
+    // To see one, Umbriel shows them all: the others go away again.
+    _run([focus, ["window-restore-from-scratchpad", hidden]]
+        .concat(hiddenWindows.length > 1 ? [["scratchpad-toggle", hidden]] : [], [focus]));
+  }
 
   // The row for a new workspace has no workspace yet: Umbriel makes one when it is entered.
   function focusWorkspace(id) {
@@ -202,7 +217,8 @@ Singleton {
     return Object.values(_windows).find(w => appMatches(w.appId, appName, desktopEntry));
   }
   function titledWindows() {
-    return Object.values(_windows).filter(w => w.title).map(w => ({id: w.id, title: w.title, iconName: _appInfo(w.appId).iconName}));
+    return Object.values(_windows).filter(w => w.title).map(w => ({id: w.id, title: w.title, iconName: _appInfo(w.appId).iconName}))
+        .concat(hiddenWindows.filter(w => w.title).map(w => ({id: w.winId, title: w.title, iconName: w.iconName, hidden: true})));
   }
   function focusApp(appName, desktopEntry) {
     const window = windowOf(appName, desktopEntry);

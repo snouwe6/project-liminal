@@ -699,8 +699,35 @@ Shell.Card {
           }
         }
       }
+
+      // What is hidden waits here, faded. A tap puts it back where it was.
+      Item {
+        id: hiddenRow
+        readonly property int count: Shell.Compositor.hiddenWindows.length
+        readonly property real gap: Math.min(Shell.Theme.workspaceControlPitch,
+            (Shell.Theme.sidebarCardExpandedWidth - 2 * Shell.Theme.workspaceContentPadding - Shell.Theme.workspaceControlSize) / Math.max(1, count - 1))
+        width: sections.width
+        height: count > 0 ? Shell.Theme.workspaceControlSize + Shell.Theme.workspaceContentPadding : 0
+        clip: true
+        Behavior on height { Shell.Motion { duration: 220 } }
+        Repeater {
+          model: Shell.Compositor.hiddenWindows
+          Minimap.WindowIcon {
+            required property var modelData
+            required property int index
+            x: Shell.Theme.workspaceContentPadding - expandedLayer.x + index * hiddenRow.gap
+            windowData: modelData
+            opacity: hovered ? 1 : 0.45
+            onActivated: windowId => root.windowRequested(windowId)
+            Behavior on opacity { Shell.HoverAnimation {} }
+          }
+        }
+      }
     }
   }
+
+  // Where the first hidden window is on the screen, for the tests.
+  function placeOfHidden() { return hiddenRow.mapToItem(null, Shell.Theme.workspaceContentPadding - expandedLayer.x + 20, 20); }
 
   Flickable {
     id: collapsedLayer
@@ -905,6 +932,23 @@ Shell.Card {
             height: 1
             color: Shell.Theme.sidebarDivider
             visible: collapsedWorkspace.y + collapsedWorkspace.height < collapsedColumn.height - 0.5
+          }
+        }
+      }
+
+      Repeater {
+        model: Shell.Compositor.hiddenWindows
+        Item {
+          required property var modelData
+          readonly property real targetHeight: Shell.Theme.workspaceCollapsedControlPitch
+          width: Shell.Theme.sidebarCardCollapsedWidth; height: targetHeight
+          Minimap.WindowIcon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            controlSize: Shell.Theme.workspaceCollapsedControlSize
+            windowData: parent.modelData
+            opacity: hovered ? 1 : 0.45
+            onActivated: windowId => root.windowRequested(windowId)
+            Behavior on opacity { Shell.HoverAnimation {} }
           }
         }
       }

@@ -73,6 +73,7 @@ ShellRoot {
     function toggle(name: string) {
       if (["wifi", "audio", "bluetooth", "notifications", "calendar", "battery"].includes(name)) root.panelRequested(name);
     }
+    function hidden(): string { const at = sidebars.instances[0].hiddenAt(); return Math.round(at.x) + " " + Math.round(at.y); }
     function state(): string { return sidebars.instances.map(here => here.showing).find(name => name) ?? ""; }
   }
 
@@ -150,6 +151,7 @@ ShellRoot {
     delegate: Scope {
       required property var modelData
       readonly property string showing: sidebar.showing
+      function hiddenAt() { return sidebar.hiddenAt(); }
       Sidebar {
         id: sidebar
         screen: modelData

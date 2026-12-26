@@ -32,6 +32,8 @@ PanelWindow {
   readonly property string showing: Object.keys(panels).find(name => panels[name].opened)
       ?? (Notifications.State.panelOpen && Notifications.State.panelOutputName === screen.name ? "notifications" : popup)
 
+  function hiddenAt() { return workspacesCard.placeOfHidden(); }
+
   function dismissPanels() {
     panelSwitchDelay.stop();
     pendingPanel = "";

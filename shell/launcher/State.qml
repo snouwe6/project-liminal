@@ -69,7 +69,7 @@ Singleton {
     const text = query.trim(), sum = Search.calculate(text);
     if (!text) { rows = []; return; }
     const windows = Compositor.titledWindows()
-        .map(w => ({kind: "window", id: "window:" + w.id, window: w.id, name: w.title, title: w.title, hint: "Window", iconName: w.iconName}));
+        .map(w => ({kind: "window", id: "window:" + w.id, window: w.id, name: w.title, title: w.title, hint: w.hidden ? "Hidden window" : "Window", iconName: w.iconName}));
     const found = Search.order([...programs, ...commands, ...windows], text, memory.picked, memory.recent);
     rows = (sum === null ? [] : [{kind: "sum", id: "", title: sum, hint: "Copy", icon: Qt.resolvedUrl("../assets/check.svg")}])
         .concat(found).slice(0, most).map(row => Object.assign({}, row, {
