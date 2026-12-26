@@ -205,7 +205,7 @@ Singleton {
     const small = appId.toLowerCase();
     const entry = appId ? DesktopEntries.heuristicLookup(appId) || DesktopEntries.heuristicLookup(small) : null;
     const name = entry?.icon || small;
-    const info = {iconName: name, iconSource: Quickshell.iconPath(name, "application-x-executable")};
+    const info = {iconName: name, iconSource: Icons.path(name)};
     if (entry) _icons[appId] = info;
     return info;
   }

@@ -60,7 +60,7 @@ Item {
         anchors.fill: parent
         radius: Theme.lerp(PanelStyle.radius, 14.38,
                            root.backingAmount)
-        color: PanelStyle.panelGradient ? "transparent" : Theme.translucent ? PanelStyle.panelSurface : Qt.rgba(
+        color: PanelStyle.panelGradient || glass.ready ? "transparent" : Theme.translucent ? PanelStyle.panelSurface : Qt.rgba(
             Theme.lerp(PanelStyle.surface.r, PanelStyle.backSurface.r,
                        root.backingAmount),
             Theme.lerp(PanelStyle.surface.g, PanelStyle.backSurface.g,
@@ -71,7 +71,8 @@ Item {
         border.color: PanelStyle.panelBorder
         border.width: Theme.translucent ? 0 : 1
         antialiasing: true
-        GradientFill { fill: PanelStyle.panelGradient }
+        Glass { id: glass; anchors.fill: parent; radius: parent.radius; hold: PanelStyle.glassHold; visible: Theme.translucent }
+        GradientFill { fill: glass.ready ? null : PanelStyle.panelGradient }
         PanelBorder { radius: parent.radius }
       }
 

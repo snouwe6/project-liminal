@@ -10,6 +10,8 @@ liminal brightness up|down         screen
 liminal play|next|previous         music
 liminal settings [page]            open or close the settings
 liminal sidebar                    fold or unfold the sidebar
+liminal wifi|sound|bluetooth       open or close a panel beside the sidebar
+liminal calendar|battery|notifications
 liminal lock                       lock the screen
 liminal version                    which system this is
 T
@@ -29,6 +31,8 @@ case "${1:-help} ${2:-}" in
   "settings ")       ask settings toggle ;;
   "settings "*)      ask settings open "$2" ;;
   "sidebar "*)       ask sidebar toggle ;;
+  "sound "*)         ask panel toggle audio ;;
+  "wifi "* | "bluetooth "* | "calendar "* | "battery "* | "notifications "*) ask panel toggle "$1" ;;
   "lock "*)          exec loginctl lock-session ;;
   "version "*)       . /etc/os-release; echo "$PRETTY_NAME, kernel $(uname -r)" ;;
   "help "* | "-h "* | "--help "*) help ;;

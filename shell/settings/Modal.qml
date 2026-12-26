@@ -34,7 +34,7 @@ Rectangle {
   }
   onScaleChanged: blurRegion.changed()
 
-  Shell.Glass { id: glass; anchors.fill: parent; radius: root.radius; hold: 0.22; visible: Shell.Theme.translucent }
+  Shell.Glass { id: glass; anchors.fill: parent; radius: root.radius; hold: Shell.PanelStyle.glassHold; visible: Shell.Theme.translucent }
   Shell.GradientFill { fill: glass.ready ? null : root.fill }
   // Stop dialog clicks from reaching the outside-dismiss area.
   MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }

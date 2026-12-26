@@ -9,6 +9,9 @@ PanelWindow {
   id: root
   required property var bar
 
+  readonly property Item glassBehind: behind.picture
+  Shell.ScreenBehind { id: behind; window: root; active: root.visible }
+
   screen: bar.screen
   visible: bar.popup === "battery"
   color: "transparent"

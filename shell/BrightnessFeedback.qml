@@ -65,6 +65,10 @@ Item {
   LazyLoader {
     id: feedback
     PanelWindow {
+      id: window
+      readonly property Item glassBehind: behind.picture
+      readonly property point glassCorner: Qt.point(margins.left, (screen?.height ?? 0) - height - margins.bottom)
+      ScreenBehind { id: behind; window: window; active: root.collapsed }
       screen: root.screen
       color: "transparent"
       BackgroundEffect.blurRegion: Theme.translucent ? indicator.blurRegion : null
@@ -87,6 +91,7 @@ Item {
       }
       Indicator {
         id: indicator
+        onWallpaper: !root.collapsed
         x: root.collapsed ? 67 : 0
         y: root.collapsed ? 67 : 0
         value: root.value

@@ -128,6 +128,9 @@ Card {
           : Math.round((screen.width + Theme.sidebarOuterMargin
               + Theme.sidebarCardCollapsedWidth - Theme.sidebarCardExpandedWidth) / 2)
       readonly property real cardBottom: root.besideSidebar ? Math.round(Theme.sidebarOuterMargin + root.height - 46 - 36) : 40
+      readonly property Item glassBehind: behind.picture
+      readonly property point glassCorner: Qt.point(0, (screen?.height ?? 0) - height)
+      ScreenBehind { id: behind; window: volumeWindow; active: true }
       screen: root.QsWindow.window ? root.QsWindow.window.screen : null
       color: "transparent"
       BackgroundEffect.blurRegion: Theme.translucent ? volumeCard.blurRegion : null
@@ -151,6 +154,7 @@ Card {
         }
         Card {
           id: volumeCard
+          onWallpaper: false
           anchors.fill: parent
           radius: PanelStyle.radius
           classicColor: PanelStyle.surface

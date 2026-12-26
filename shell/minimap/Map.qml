@@ -883,8 +883,8 @@ Shell.Card {
 
               delegate: Rectangle {
                 required property int index
-                readonly property string iconUrl: Quickshell.iconPath(
-                    collapsedWorkspace.windowItems[index].iconName, "application-x-executable")
+                readonly property string iconUrl: Shell.Icons.path(
+                    collapsedWorkspace.windowItems[index].iconName)
                 width: 4
                 height: 4
                 radius: 2

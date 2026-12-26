@@ -38,6 +38,8 @@ QtObject {
   readonly property color accentText: "#4F3D64"
   readonly property color enabledSurface: "#0C3723"
   readonly property color enabledMark: "#B0FF4F"
+  // How bright a pane may be on average when there is much to read on it, see Glass.qml.
+  readonly property real glassHold: 0.22
   readonly property int width: 316
   readonly property int fieldWidth: 276
   readonly property int fieldHeight: 44

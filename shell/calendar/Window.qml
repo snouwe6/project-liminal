@@ -11,6 +11,9 @@ PanelWindow {
   readonly property real panelLeft: Shell.Theme.sidebarOuterMargin + bar.cardWidth + 10
   readonly property real panelTop: Shell.Theme.sidebarOuterMargin
 
+  readonly property Item glassBehind: behind.picture
+  Shell.ScreenBehind { id: behind; window: root; active: root.visible }
+
   screen: bar.screen
   visible: bar.popup === "calendar"
   color: "transparent"

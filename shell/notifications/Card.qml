@@ -34,8 +34,13 @@ Item {
     radius: 16
     color: root.inlinePreview
         ? (root.hovered ? Shell.Theme.colors.inlineHoverFill : Shell.Theme.colors.inlineFill)
-        : root.panelRow && Shell.Theme.translucent ? "transparent" : Shell.PanelStyle.panelSurface
+        : (root.panelRow || glass.ready) && Shell.Theme.translucent ? "transparent" : Shell.PanelStyle.panelSurface
     antialiasing: true
+    Shell.Glass {
+      id: glass
+      anchors.fill: parent; radius: surface.radius; hold: Shell.PanelStyle.glassHold
+      visible: Shell.Theme.translucent && !root.inlinePreview && !root.panelRow
+    }
     Shell.PanelBorder {
       visible: Shell.Theme.translucent && !root.inlinePreview && !root.panelRow
       radius: surface.radius

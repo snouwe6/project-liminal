@@ -10,12 +10,13 @@ Rectangle {
     item: root
     radius: root.radius
   }
-  color: stacked || fill ? "transparent" : PanelStyle.panelSurface
+  color: stacked || fill || glass.ready ? "transparent" : PanelStyle.panelSurface
   radius: PanelStyle.radius
   border.color: PanelStyle.panelBorder
   border.width: stacked || Theme.translucent ? 0 : 1
   antialiasing: true
   clip: true
-  GradientFill { fill: root.stacked ? null : root.fill }
+  Glass { id: glass; anchors.fill: parent; radius: root.radius; hold: PanelStyle.glassHold; visible: Theme.translucent && !root.stacked }
+  GradientFill { fill: root.stacked || glass.ready ? null : root.fill }
   PanelBorder { visible: Theme.translucent && !root.stacked; radius: root.radius }
 }

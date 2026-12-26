@@ -13,7 +13,7 @@ layout(std140, binding = 0) uniform buf {
     float bend;      // how far the edge throws the picture
     float shine;     // the light on the edge
     float hold;      // the brightest the pane may be on average, so that white text stays readable
-    float calm;      // how much fine detail steps back: other people's text under ours
+    float calm;      // 1 where a window can lie behind: its writing steps back under ours
     vec2 size;       // of the pane
     vec2 place;      // of the pane on the screen
     vec2 screen;
@@ -55,7 +55,11 @@ void main() {
     // Over a bright place the pane takes away light, evenly and only as much as text needs.
     vec3 average = textureLod(wallpaper, onPicture(at), 5.5).rgb;
     float around = dot(average, vec3(0.2126, 0.7152, 0.0722));
-    seen = mix(seen, average, u.calm * (1.0 - curve));
+    // Writing is strong contrast in a small space. Only that is held down, to a faint trace;
+    // the soft tones of a picture are weaker than the limit and stay as sharp as they were.
+    vec3 near = textureLod(wallpaper, onPicture(at), 4.0).rgb, detail = seen - near;
+    float strength = max(max(abs(detail.r), abs(detail.g)), abs(detail.b));
+    seen = mix(seen, mix(near, average, 0.5) + detail * (0.045 / (0.045 + strength)), u.calm * (1.0 - curve * curve));
     seen *= mix(min(1.0, u.hold / max(around, 1e-3)), 1.0, 0.35 * curve * curve);
     seen = mix(seen, u.tint.rgb, u.tint.a);
 

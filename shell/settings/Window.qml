@@ -84,22 +84,8 @@ PanelWindow {
     }
   ]
 
-  // What lies behind the panels, taken once as they open: glass needs something to bend.
-  readonly property Item glassBehind: still.hasContent ? stillPicture : null
-  ScreencopyView {
-    id: still
-    anchors.fill: parent
-    captureSource: root.presented ? root.menuScreen : null
-    live: false
-    visible: false
-  }
-  ShaderEffectSource {
-    id: stillPicture
-    width: still.width; height: still.height
-    sourceItem: still
-    mipmap: true
-    visible: false
-  }
+  readonly property Item glassBehind: behind.picture
+  Shell.ScreenBehind { id: behind; window: root; active: root.presented }
 
   screen: menuScreen
   visible: presented && !Appearance.State.pickingWallpaper && !System.Reader.authorizing

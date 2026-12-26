@@ -38,6 +38,9 @@ PanelWindow {
                  Math.min(bar.notificationCardCenterY - panelHeight / 2,
                           height - Notifications.Style.desktopMargin - panelHeight))
 
+  readonly property Item glassBehind: behind.picture
+  Shell.ScreenBehind { id: behind; window: root; active: root.visible }
+
   screen: bar.screen
   visible: requested || reveal > 0.001
   color: "transparent"
@@ -100,12 +103,13 @@ PanelWindow {
     width: Notifications.Style.panelWidth
     height: root.panelHeight
     radius: Notifications.Style.radius
-    color: Shell.PanelStyle.panelGradient ? "transparent" : Shell.PanelStyle.panelSurface
+    color: Shell.PanelStyle.panelGradient || glass.ready ? "transparent" : Shell.PanelStyle.panelSurface
     opacity: root.reveal
     antialiasing: true
     z: 2
     visible: root.listMode
-    Shell.GradientFill { fill: Shell.PanelStyle.panelGradient }
+    Shell.Glass { id: glass; anchors.fill: parent; radius: panelBackground.radius; hold: Shell.PanelStyle.glassHold; visible: Shell.Theme.translucent }
+    Shell.GradientFill { fill: glass.ready ? null : Shell.PanelStyle.panelGradient }
     Shell.PanelBorder { radius: panelBackground.radius }
   }
 

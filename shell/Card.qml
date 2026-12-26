@@ -5,6 +5,8 @@ Rectangle {
   id: root
   default property alias contentData: content.data
   property bool contentClipped: true
+  // False for cards that can lie over windows; their window then needs a ScreenBehind.
+  property bool onWallpaper: true
   property color classicColor: Theme.sidebarBackground
   property bool animateClassicColor: false
   readonly property bool cardHovered: cardHover.hovered
@@ -13,7 +15,7 @@ Rectangle {
     radius: root.radius
   }
   data: [
-    Glass { id: glass; anchors.fill: parent; radius: root.radius; visible: Theme.translucent },
+    Glass { id: glass; onWallpaper: root.onWallpaper; anchors.fill: parent; radius: root.radius; visible: Theme.translucent },
     Rectangle { anchors.fill: parent; radius: root.radius; color: Theme.sidebarHoverFill; visible: glass.ready && root.cardHovered },
     // Clip the contents without cutting off the outline's antialiasing.
     Item { id: content; anchors.fill: parent; clip: root.contentClipped },

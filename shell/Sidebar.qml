@@ -57,6 +57,13 @@ PanelWindow {
     popup = popup === name ? "" : name;
   }
 
+  // For `liminal wifi` and the like.
+  function toggle(name) {
+    if (panels[name]) togglePanel(name);
+    else if (name === "notifications") { dismissPanels(); Notifications.State.togglePanel(screen.name); }
+    else togglePopup(name);
+  }
+
   Timer {
     id: panelSwitchDelay
     interval: 200
@@ -94,6 +101,10 @@ PanelWindow {
         controls.showKeyboardVolume();
     }
   }
+
+  // For the panels that open over windows; the cards lie on the wallpaper.
+  readonly property Item glassBehind: behind.picture
+  ScreenBehind { id: behind; window: root; active: root.panels.wifi.visible || root.panels.audio.visible || root.panels.bluetooth.visible }
 
   color: "transparent"
   BackgroundEffect.blurRegion: Theme.translucent ? cardBlur : null

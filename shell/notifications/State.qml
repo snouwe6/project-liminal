@@ -182,7 +182,7 @@ Singleton {
     if (rawIcon.startsWith("/"))
       return "file://" + rawIcon;
     if (rawIcon !== "")
-      return Quickshell.iconPath(rawIcon, "application-x-executable");
+      return Shell.Icons.path(rawIcon, "bell");
 
     const candidates = [notification.desktopEntry, notification.appName];
     for (const candidate of candidates) {
@@ -195,13 +195,13 @@ Singleton {
             || DesktopEntries.heuristicLookup(candidate)
             || DesktopEntries.heuristicLookup(lower);
         if (entry && entry.icon)
-          return Quickshell.iconPath(entry.icon, "application-x-executable");
+          return Shell.Icons.path(entry.icon, "bell");
       } catch (error) {}
     }
 
-    const fallback = String(notification.appName || "application-x-executable")
+    const fallback = String(notification.appName || "")
         .toLowerCase().replace(/\s+/g, "-");
-    return Quickshell.iconPath(fallback, "application-x-executable");
+    return Shell.Icons.path(fallback, "bell");
   }
 
   function title(notification) {

@@ -24,6 +24,10 @@ PanelWindow {
   // Leave room for the panel shadow without moving the card on screen.
   readonly property int shadowPadding: 55
 
+  readonly property Item glassBehind: behind.picture
+  readonly property point glassCorner: Qt.point(margins.left, 0)
+  Shell.ScreenBehind { id: behind; window: root; active: root.visible }
+
   screen: bar.screen
   visible: requested || reveal > 0.001
   color: "transparent"

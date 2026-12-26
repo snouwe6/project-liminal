@@ -57,6 +57,14 @@ ShellRoot {
     function toggle() { root.expanded = !root.expanded; }
   }
 
+  signal panelRequested(string name)
+  IpcHandler {
+    target: "panel"
+    function toggle(name: string) {
+      if (["wifi", "audio", "bluetooth", "notifications", "calendar", "battery"].includes(name)) root.panelRequested(name);
+    }
+  }
+
   IpcHandler {
     target: "settings"
     function toggle() { Settings.State.toggle(); }
@@ -90,6 +98,13 @@ ShellRoot {
         screen: modelData
         expanded: root.expanded
         onToggleRequested: root.expanded = !root.expanded
+      }
+      Connections {
+        target: root
+        function onPanelRequested(name) {
+          const here = Displays.sidebarFor(Compositor.focusedOutputName);
+          if (!here || here === modelData.name) sidebar.toggle(name);
+        }
       }
       Notifications.ToastWindow { id: toast; bar: sidebar }
       Notifications.CenterWindow { bar: sidebar }
