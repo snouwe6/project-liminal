@@ -68,6 +68,18 @@ def run(m, ask, check, picture):
     swipe(3, -45); time.sleep(1.5)
     check("and goes along with it", windows(), lambda a: "dolphin?" in a and abs((a["dolphin?"][0] - a["dolphin"][0]) - (asks["dolphin?"][0] - asks["dolphin"][0])) < 3 and middle(a["kwi"]))
     m.press_key("meta_l", "left"); time.sleep(1.2); m.press_key("esc"); time.sleep(0.8)
-    ask("pkill -x kwi"); time.sleep(1.5)
+    # How far the neighbour goes in its largest single step tells gliding from jumping.
+    ask("echo 'for (const w of workspace.stackingOrder) if (w.normalWindow && w.resourceClass != \"quickshell\" && w.resourceClass != \"org.kde.kwi\") { let x = w.x; "
+        "w.frameGeometryChanged.connect(() => { console.error(\"STEP \" + Math.round(Math.abs(w.x - x))); x = w.x; }); }' > /tmp/step.js; "
+        "n=$(busctl --user -M guest@ -j call org.kde.KWin /Scripting org.kde.kwin.Scripting loadScript s /tmp/step.js | grep -oE '[0-9]+' | tail -1); "
+        "busctl --user -M guest@ call org.kde.KWin /Scripting/Script$n org.kde.kwin.Script run")
+    m.press_key("meta_l", "right"); time.sleep(1.2)
+    ask("journalctl --sync; date +%s.%N > /tmp/when; pkill -x kwi"); time.sleep(1.5)
+    check("the row glides together when one closes, largest step", ask("journalctl -b _UID=1000 --since @$(cat /tmp/when) --no-pager -o cat | grep -a 'STEP' | grep -oE '[0-9]+$' | sort -n | tail -1") or "0",
+          lambda x: 0 < int(x) < 400)
     check("one closes and another takes its place", windows(), lambda a: len(a) == 2 and len(front(a)) == 1 and middle(a[front(a)[0]]))
-    ask("pkill -x dolphin; pkill -x systemsettings; systemctl stop pad"); time.sleep(1)
+    swipe(3, 10, seconds=0.4, hold=4); time.sleep(0.8); start("kwi"); time.sleep(6)
+    late = windows()
+    check("one that opens during a swipe finds its place", late, lambda a: len(a) == 3 and len(front(a)) == 1 and middle(a[front(a)[0]])
+          and sorted(w[0] for w in a.values())[1] - sorted(w[0] for w in a.values())[0] == 1042 == sorted(w[0] for w in a.values())[2] - sorted(w[0] for w in a.values())[1])
+    ask("pkill -x kwi; pkill -x dolphin; pkill -x systemsettings; systemctl stop pad"); time.sleep(1)

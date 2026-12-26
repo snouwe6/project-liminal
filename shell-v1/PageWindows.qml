@@ -69,6 +69,8 @@ Flickable {
           sourceSize: Qt.size(40 * Screen.devicePixelRatio, 40 * Screen.devicePixelRatio)
           source: Quickshell.iconPath(card.modelData.icon, "application-x-executable")
         }
+        // The row makes neighbours see-through, and so are their pictures: on black they stay dark.
+        Rectangle { anchors.fill: parent; color: "black"; visible: picture.ready }
         KDE.ScreencastingRequest { id: cast; uuid: card.modelData.hidden ? "" : card.modelData.id }
         Pipe.PipeWireSourceItem {
           id: picture

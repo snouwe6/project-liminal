@@ -28,17 +28,39 @@ Item {
   function centres(windows) { return Row.centres(windows.map(w => widths.get(w)), gap); }
   function centre(o, w) { const all = row(o), i = all.indexOf(w); return i < 0 ? 0 : centres(all)[i]; }
 
-  // Something in the rows changes. What each screen shows stays where it is; only the rest moves up.
+  // Something in the rows changes. Every window begins where it is on the screen and glides to its new
+  // place: the row to its window, and each other one over what is `left` of its own way.
+  property var ways: ({}) // screen: {left: 1 to 0, off: how far each window has to go}
+  function late(o, w) { const one = ways[o.name]; return one ? one.left * (one.off.get(w) ?? 0) : 0; }
   function change(what) {
-    const off = {};
-    for (const o of Workspace.screens) off[o.name] = (spot[o.name] ?? 0) - centre(o, front[o.name]);
+    const from = new Map();
+    for (const o of Workspace.screens) {
+      const all = row(o), at = centres(all);
+      all.forEach((w, i) => from.set(w, at[i] - (spot[o.name] ?? 0) + late(o, w)));
+    }
     what();
     for (const o of Workspace.screens) {
-      const all = row(o);
-      if (!all.includes(front[o.name])) { front[o.name] = all.includes(Workspace.activeWindow) ? Workspace.activeWindow : all[0]; off[o.name] = 0; }
-      spot[o.name] = centre(o, front[o.name]) + (off[o.name] || 0);
-      place(o);
+      const all = row(o), w = all.includes(front[o.name]) ? front[o.name]
+          : all.includes(Workspace.activeWindow) ? Workspace.activeWindow
+          : all.reduce((near, one) => !near || Math.abs(from.get(one) ?? 1e9) < Math.abs(from.get(near) ?? 1e9) ? one : near, null);
+      front[o.name] = w;
+      delete ways[o.name];
+      if (!w) { delete moves[o.name]; spot[o.name] = 0; continue; }
+      spot[o.name] = centre(o, w) - (from.get(w) ?? 0);
+      const at = centres(all), off = new Map();
+      all.forEach((one, i) => { const by = from.has(one) ? from.get(one) - at[i] + spot[o.name] : 0; if (Math.abs(by) > 0.5) off.set(one, by); });
+      if (off.size > 0 && !still) { ways[o.name] = {left: 1, off: off, begin: -1}; if (!run.running) run.restart(); }
+      if (hand?.output === o) { // the fingers go on with the row as it is now
+        hand.step = way(o, hand.way);
+        hand.from = spot[o.name] - hand.step * hand.far;
+        place(o);
+      } else go(o, w, moves[o.name]?.speed ?? 0);
     }
+  }
+  // How far the row has to go to the next window; at its end it gives a little and comes back.
+  function way(o, to) {
+    const all = row(o), i = all.indexOf(front[o.name]), at = centres(all);
+    return all[i + to] ? at[i + to] - at[i] : to * 60;
   }
   function place(o) {
     const all = row(o), at = centres(all), box = area(o), middle = box.x + box.width / 2 - (spot[o.name] ?? 0);
@@ -46,9 +68,9 @@ Item {
     all.forEach((w, i) => {
       // A window that fills the screen, or is in somebody's hand, is left alone.
       if (w.fullScreen || w.maximizeMode !== 0 || w.move || w.resize) return;
-      const width = widths.get(w), x = Math.round(middle + at[i] - width / 2);
+      const width = widths.get(w), x = Math.round(middle + at[i] + late(o, w) - width / 2);
       w.frameGeometry = Qt.rect(x, box.y + above, width, box.height - above - below);
-      w.opacity = 1 - 0.4 * Math.min(1, Math.abs(middle + at[i] - box.x - box.width / 2) / (width / 2));
+      w.opacity = 1 - 0.4 * Math.min(1, Math.abs(x + width / 2 - box.x - box.width / 2) / (width / 2));
       follow(asking, w, x);
     });
   }
@@ -71,47 +93,53 @@ Item {
   Timer { id: soon; interval: 1; onTriggered: { for (const o of Workspace.screens) root.place(o); } }
   function moved() { if (!run.running && !hand && repairs < 8) { repairs++; soon.restart(); } }
 
-  // The movement: from where the row is, with the speed it has, to a window.
-  property var output: null
+  // The movement of each screen's row: from where it is, with the speed it has, to a window.
+  property var moves: ({})
   FrameAnimation {
     id: run
     running: false
-    property real to: 0
-    property real speed: 0
-    property var from: ({x: 0, v: 0})
-    property real begin: -1
     onTriggered: {
-      if (begin < 0) begin = Math.max(0, elapsedTime - 0.016);
-      const now = Solve.at(from.x, from.v, 0.86, 300, elapsedTime - begin);
-      const there = Math.abs(now.x) < 0.5 && Math.abs(now.v) < 10;
-      speed = there ? 0 : now.v;
-      root.spot[root.output.name] = there ? to : to + now.x;
-      root.place(root.output);
-      if (there) stop();
+      for (const o of Workspace.screens) {
+        const row = root.moves[o.name], rest = root.ways[o.name];
+        for (const one of [row, rest]) if (one && one.begin < 0) one.begin = Math.max(0, elapsedTime - 0.016);
+        if (row) {
+          const now = Solve.at(row.x, row.v, 0.86, 300, elapsedTime - row.begin);
+          const there = Math.abs(now.x) < 0.5 && Math.abs(now.v) < 10;
+          row.speed = now.v;
+          root.spot[o.name] = there ? row.to : row.to + now.x;
+          if (there) delete root.moves[o.name];
+        }
+        if (rest) {
+          const now = Solve.at(1, 0, 0.86, 300, elapsedTime - rest.begin); // the row's spring, so who may stay does
+          rest.left = now.x;
+          if (Math.abs(now.x) < 0.0005 && Math.abs(now.v) < 0.01) delete root.ways[o.name];
+        }
+        if (row || rest) root.place(o);
+      }
+      if (!Workspace.screens.some(o => root.moves[o.name] || root.ways[o.name])) stop();
     }
   }
   function go(o, w, speed) {
-    if (run.running && output !== o) { run.stop(); spot[output.name] = run.to; place(output); }
-    output = o; front[o.name] = w;
-    run.to = centre(o, w);
-    run.from = {x: (spot[o.name] ?? 0) - run.to, v: speed};
-    if (still) { run.stop(); spot[o.name] = run.to; place(o); return; }
-    run.begin = -1; run.restart();
+    front[o.name] = w;
+    const to = centre(o, w), x = (spot[o.name] ?? 0) - to;
+    if (still || Math.abs(x) < 0.5 && speed === 0) { delete moves[o.name]; spot[o.name] = to; place(o); return; }
+    moves[o.name] = {to: to, x: x, v: speed, speed: speed, begin: -1};
+    place(o);
+    if (!run.running) run.restart();
   }
 
   // Three fingers. KWin tells how far they went, 0 to 1, for each direction by itself; turning round
   // past the beginning ends one and starts the other.
   property var hand: null
-  function pull(way, far) {
+  function pull(to, far) {
     if (far <= 0 && !hand) return;
     const o = hand?.output ?? Workspace.activeScreen, all = row(o);
     if (all.length === 0 || all.some(w => w.fullScreen && w.active)) return;
-    if (!hand || hand.way !== way) {
-      run.stop();
-      hand = {output: o, way: way, from: spot[o.name] ?? 0, far: 0, when: Date.now(), fast: 0, step: 0};
-      const i = all.indexOf(front[o.name]), other = all[i + way];
-      // At its end the row gives a little and comes back.
-      hand.step = other ? centre(o, other) - hand.from : way * 60;
+    if (!hand || hand.way !== to) {
+      delete moves[o.name];
+      hand = {output: o, way: to, from: spot[o.name] ?? 0, far: 0, when: Date.now(), fast: 0, step: 0};
+      const i = all.indexOf(front[o.name]);
+      hand.step = all[i + to] ? centre(o, all[i + to]) - hand.from : to * 60; // caught on its way, it still ends on the window
     }
     const now = Date.now();
     if (now > hand.when) hand.fast = 0.6 * (far - hand.far) * 1000 / (now - hand.when) + 0.4 * hand.fast;
@@ -130,17 +158,17 @@ Item {
     Workspace.activeWindow = w;
   }
   component Swipe: SwipeGestureHandler {
-    property int way
+    property int to
     fingerCount: 3
-    direction: way > 0 ? SwipeGestureHandler.Direction.Left : SwipeGestureHandler.Direction.Right // the row goes with the fingers
-    onProgressChanged: root.pull(way, progress)
+    direction: to > 0 ? SwipeGestureHandler.Direction.Left : SwipeGestureHandler.Direction.Right // the row goes with the fingers
+    onProgressChanged: root.pull(to, progress)
     onActivated: root.drop()
     onCancelled: root.drop()
   }
-  Swipe { way: 1 }
-  Swipe { way: -1 }
-  Swipe { way: 1; deviceType: SwipeGestureHandler.Device.Touchscreen }
-  Swipe { way: -1; deviceType: SwipeGestureHandler.Device.Touchscreen }
+  Swipe { to: 1 }
+  Swipe { to: -1 }
+  Swipe { to: 1; deviceType: SwipeGestureHandler.Device.Touchscreen }
+  Swipe { to: -1; deviceType: SwipeGestureHandler.Device.Touchscreen }
 
   function walk(way) {
     const o = Workspace.activeScreen, all = row(o), w = all[all.indexOf(front[o.name]) + way];
@@ -180,7 +208,7 @@ Item {
       });
       go(w.output, w, 0);
     });
-    if (w.active) go(w.output, w, 0);
+    if (w.active) go(w.output, w, moves[w.output.name]?.speed ?? 0);
   }
   function remove(w) { apart.delete(w); if (list.includes(w)) change(() => { list = list.filter(one => one !== w); widths.delete(w); }); }
 
@@ -190,7 +218,7 @@ Item {
     function onWindowRemoved(w) { root.remove(w); }
     function onWindowActivated(w) {
       while (w && w.transientFor) w = w.transientFor;
-      if (w && !w.minimized && root.list.includes(w) && root.front[w.output.name] !== w) root.go(w.output, w, run.running && root.output === w.output ? run.speed : 0);
+      if (w && !w.minimized && root.list.includes(w) && root.front[w.output.name] !== w) root.go(w.output, w, root.moves[w.output.name]?.speed ?? 0);
     }
     function onScreensChanged() { root.change(() => {}); }
     function onVirtualScreenGeometryChanged() { root.change(() => {}); }
