@@ -8,6 +8,7 @@ pkgdesc="A Wayland compositor designed for daily use"
 url="https://github.com/noctalia-dev/umbriel"
 arch=('x86_64')
 license=('MIT')
+options=(!debug) # 250 MB nobody reads
 depends=(bash cairo glibc glib2 jemalloc lcms2 libdrm libdisplay-info libei libgcc libglvnd libinput libstdc++
          libxcb libxkbcommon mesa pango pixman systemd-libs tomlplusplus wayland xcb-util-wm xorg-xwayland
          xdg-desktop-portal-umbriel wlroots0.20)

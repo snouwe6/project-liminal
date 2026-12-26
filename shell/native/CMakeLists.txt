@@ -13,6 +13,9 @@ qt_add_qml_module(liminal_system
 )
 target_include_directories(liminal_system PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(liminal_system PRIVATE KF6::NetworkManagerQt Qt6::DBus Qt6::Quick wayland-client)
-set_target_properties(liminal_systemplugin PROPERTIES INSTALL_RPATH "$ORIGIN")
+# The module has two halves, the plugin and the library it loads. Both are installed side by side.
+set_target_properties(liminal_system PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Liminal/System")
+set_target_properties(liminal_system liminal_systemplugin PROPERTIES INSTALL_RPATH "$ORIGIN" INSTALL_RPATH_USE_LINK_PATH ON)
+install(TARGETS liminal_system liminal_systemplugin LIBRARY DESTINATION lib/qt6/qml/Liminal/System)
 install(DIRECTORY "${CMAKE_BINARY_DIR}/Liminal/System" DESTINATION lib/qt6/qml/Liminal
-    FILES_MATCHING PATTERN "*.so" PATTERN "qmldir" PATTERN "*.qmltypes")
+    FILES_MATCHING PATTERN "qmldir" PATTERN "*.qmltypes")

@@ -16,6 +16,7 @@ for _ in $(seq 20); do windows=$(runuser -u tester -- timeout 2 umbriel subscrib
 [[ $windows == *kitty* ]] && say "window ok" || say "window MISSING"
 for _ in $(seq 20); do shell=$(runuser -u tester -- umbriel layers --json 2>/dev/null); [[ $shell == *liminal-sidebar* ]] && break; sleep 1; done
 [[ $shell == *liminal-sidebar* ]] && say "sidebar ok" || say "sidebar MISSING"
+[[ $shell == *liminal-sidebar* ]] || journalctl -b --user-unit liminal-shell -o cat --no-pager | tail -25 > /dev/ttyS0
 say "shell complaints: $(journalctl -b --user-unit liminal-shell -o cat 2>/dev/null | grep -aE "scene: @|ERROR" | sort -u | head -8 | tr '\n' '|')"
 say "failed services: $(systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\n' ' ')"
 say "not owned by root: $(find / /etc /usr /var -xdev -maxdepth 1 ! -user root | head -5 | tr '\n' ' ')"

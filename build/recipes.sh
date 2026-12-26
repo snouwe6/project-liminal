@@ -11,7 +11,7 @@ for recipe in "$repo"/build/recipes/*/; do
   mapfile -t needs < <(source "$work/$name/PKGBUILD"; printf '%s\n' "${depends[@]}" "${makedepends[@]}")
   pacman -S --noconfirm --needed --asdeps "${needs[@]}" >/dev/null
   chown -R builder "$work"; chmod 755 "$work"
-  (cd "$work/$name" && runuser -u builder -- env MAKEFLAGS="-j$(nproc)" OPTIONS="!debug" makepkg --nocheck >"$work/$name.log" 2>&1) ||
+  (cd "$work/$name" && runuser -u builder -- env MAKEFLAGS="-j$(nproc)" makepkg --nocheck >"$work/$name.log" 2>&1) ||
     { tail -40 "$work/$name.log"; exit 1; }
   cp "$work/$name"/*.pkg.tar.zst "$out/"
 done

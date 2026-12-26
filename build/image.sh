@@ -31,6 +31,7 @@ cmake -S "$repo/shell/native" -B "$work/native" -G Ninja -DCMAKE_BUILD_TYPE=Rele
 DESTDIR=$root cmake --build "$work/native" --target install >/dev/null
 
 arch-chroot "$root" bash -euo pipefail -s <<'IN'
+if ldd /usr/lib/qt6/qml/Liminal/System/*.so | grep "not found"; then echo "The shell's C++ module can't load"; exit 1; fi
 sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen >/dev/null
 systemctl enable NetworkManager bluetooth greetd systemd-timesyncd systemd-oomd scx_loader >/dev/null
 passwd -l root >/dev/null # Arch ships root without a password: anyone could sign in

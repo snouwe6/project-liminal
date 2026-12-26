@@ -13,7 +13,12 @@ cp "$repo"/system/usr/share/fonts/liminal/* "$HOME/.local/share/fonts/"
 build=${STUDIO_CACHE:-/tmp/liminal-studio}/native
 cmake -S "$repo/shell/native" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release >"$out/build.log" 2>&1
 ninja -C "$build" >>"$out/build.log" 2>&1 || { tail -30 "$out/build.log"; exit 1; }
-mkdir -p "$work/qml/Liminal"; ln -s "$build/Liminal/System" "$repo"/shell/modules/Liminal/* "$work/qml/Liminal/"
+# Installed as in the image, not used from the build folder: that once hid a missing half.
+DESTDIR=$work/installed cmake --install "$build" --prefix /usr >>"$out/build.log"
+if readelf -d "$work"/installed/usr/lib/qt6/qml/Liminal/System/*.so | grep -F "$build"; then
+  echo "BROKEN: the installed module still needs the build folder"; exit 1
+fi
+mkdir -p "$work/qml/Liminal"; ln -s "$work/installed/usr/lib/qt6/qml/Liminal/System" "$repo"/shell/modules/Liminal/* "$work/qml/Liminal/"
 # Shaders are kept compiled in the repository; this makes them anew when their source changed.
 for f in "$repo"/shell/*.frag; do [ "$f.qsb" -nt "$f" ] || qsb --qt6 -o "$f.qsb" "$f"; done
 export QML_IMPORT_PATH=$work/qml QML2_IMPORT_PATH=$work/qml
