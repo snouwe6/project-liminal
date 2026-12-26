@@ -17,13 +17,18 @@ Singleton {
   property int chosen: 0
   property bool sure: false // Enter was pressed once on something that ends the session
 
-  function open(text, output) {
+  property bool copies: false // it looks through what was copied, not through programs
+  readonly property int copied: Clipboard.texts.length
+
+  function open(text, output, among) {
+    copies = among === "copies";
     query = text;
     search();
     opened = output || Compositor.focusedOutputName || Quickshell.screens[0].name;
   }
   function close() { opened = ""; }
   function toggle(text) { if (opened && !text) close(); else open(text, ""); }
+  function toggleCopies() { if (opened && copies) close(); else open("", opened, "copies"); }
   onQueryChanged: search()
 
   // ── What there is ──────────────────────────────────────────────────────────
@@ -43,6 +48,7 @@ Singleton {
     {name: "Sound", run: ["sound"], words: ["audio", "volume", "speaker", "microphone"]},
     {name: "Bluetooth", run: ["bluetooth"], words: ["headphones", "devices"]},
     {name: "Battery", run: ["battery"], words: ["power"]},
+    {name: "Clipboard", copies: true, words: ["copied", "paste", "history"]},
     {name: "Calendar", run: ["calendar"], words: ["date"]},
     {name: "Notifications", run: ["notifications"], words: ["messages"]},
     {name: "Lock", session: "lock"},
@@ -66,6 +72,12 @@ Singleton {
   function search() {
     sure = false;
     chosen = 0;
+    if (copies) {
+      const plain = text => text.replace(/\s+/g, " ").trim(), wanted = plain(query).toLowerCase();
+      rows = Clipboard.texts.map((text, i) => ({kind: "copy", id: String(i), text: text, title: plain(text.slice(0, 5000)), hint: "", icon: Qt.resolvedUrl("../assets/copy.svg")}))
+          .filter(row => row.title.toLowerCase().includes(wanted)).slice(0, most);
+      return;
+    }
     const text = query.trim(), sum = Search.calculate(text);
     if (!text) { rows = []; return; }
     const windows = Compositor.titledWindows()
@@ -88,8 +100,10 @@ Singleton {
     if (!row) return;
     if (row.ask && !sure) { sure = true; return; }
     if (row.kind === "program" || row.kind === "command") remember(row.id);
+    if (row.copies) return open("", opened, "copies");
     close();
-    if (row.kind === "sum") Quickshell.execDetached(["wl-copy", "--", row.title]);
+    if (row.kind === "copy") Clipboard.copy(row.text);
+    else if (row.kind === "sum") Quickshell.execDetached(["wl-copy", "--", row.title]);
     else if (row.kind === "window") Compositor.focusWindow(row.window);
     else if (row.session) Quickshell.execDetached(["python3", Quickshell.shellDir + "/settings/session.py", row.session]);
     else if (row.run) Quickshell.execDetached(["liminal", ...row.run]);

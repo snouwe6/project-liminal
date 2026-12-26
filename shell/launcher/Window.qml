@@ -25,6 +25,8 @@ PanelWindow {
     editor.forceActiveFocus();
   }
 
+  Connections { target: Launcher.State; function onCopiesChanged() { editor.text = Launcher.State.query; } }
+
   readonly property Item glassBehind: behind.picture
   ScreenBehind { id: behind; window: root; active: root.visible }
 
@@ -67,7 +69,7 @@ PanelWindow {
       Text {
         anchors.verticalCenter: parent.verticalCenter
         visible: !editor.text && !editor.preeditText
-        text: "Search"; color: Theme.colors.text; opacity: 0.6; font: editor.font
+        text: !Launcher.State.copies ? "Search" : Launcher.State.copied ? "What you copied" : "Nothing copied yet"; color: Theme.colors.text; opacity: 0.6; font: editor.font
       }
     }
     Repeater {

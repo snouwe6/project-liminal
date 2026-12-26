@@ -27,7 +27,7 @@ NAMES = {
         'spawn liminal lock': 'Lock the screen', 'cheatsheet-toggle': 'Show all shortcuts',
     },
     'Windows': {
-        'window-close': 'Close window', 'window-move-to-scratchpad hidden': 'Hide window',
+        'spawn liminal clipboard': 'Clipboard', 'window-close': 'Close window', 'window-move-to-scratchpad hidden': 'Hide window',
         'scratchpad-toggle hidden': 'Show hidden windows', 'window-toggle-fullscreen': 'Full screen',
         'window-toggle-maximize': 'Fill the desktop', 'window-cycle-primary-extent': 'Wider',
         'window-cycle-primary-extent-back': 'Narrower', 'window-switcher-hold': 'Switch between windows',

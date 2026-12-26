@@ -98,6 +98,7 @@ ShellRoot {
   IpcHandler {
     target: "launcher"
     function toggle(text: string): void { Launcher.State.toggle(text); }
+    function copies(): void { Launcher.State.toggleCopies(); }
     function state(): string {
       const here = root.launchers.find(l => l.open) ?? root.launchers[0];
       return JSON.stringify({open: Launcher.State.opened !== "", chosen: Launcher.State.chosen, height: here?.paneHeight ?? 0, rowHeight: here?.rowHeight ?? 0,
