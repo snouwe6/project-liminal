@@ -1,0 +1,27 @@
+# Umbriel as it was on 2026-12-22, after 1.1.0 and before the next release: with screenshots
+# and the window switcher. After Arch's recipe, built for processors with AVX2. When Arch has
+# a newer release, this folder can go.
+pkgname=umbriel
+pkgver=1.1.0.r20261222
+pkgrel=1
+pkgdesc="A Wayland compositor designed for daily use"
+url="https://github.com/noctalia-dev/umbriel"
+arch=('x86_64')
+license=('MIT')
+depends=(bash cairo glibc glib2 jemalloc lcms2 libdrm libdisplay-info libei libgcc libglvnd libinput libstdc++
+         libxcb libxkbcommon mesa pango pixman systemd-libs tomlplusplus wayland xcb-util-wm xorg-xwayland
+         xdg-desktop-portal-umbriel wlroots0.20)
+makedepends=(git meson nlohmann-json wayland-protocols)
+source=("git+$url.git#commit=1a37972e1cef7e174cfb6ac561b09521b0f55502")
+sha256sums=('SKIP') # the commit is the checksum
+
+build() {
+  export CFLAGS+=" -march=x86-64-v3" CXXFLAGS+=" -march=x86-64-v3"
+  arch-meson umbriel build -Dinit=systemd -Dtests=disabled
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+  install -Dm644 umbriel/LICENSE "$pkgdir/usr/share/licenses/umbriel/LICENSE"
+}

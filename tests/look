@@ -14,8 +14,13 @@ done
 runuser -u tester -- umbriel msg spawn kitty >/dev/null 2>&1
 for _ in $(seq 20); do windows=$(runuser -u tester -- timeout 2 umbriel subscribe windows 2>/dev/null | head -1); [[ $windows == *kitty* ]] && break; sleep 1; done
 [[ $windows == *kitty* ]] && say "window ok" || say "window MISSING"
+for _ in $(seq 20); do shell=$(runuser -u tester -- umbriel layers --json 2>/dev/null); [[ $shell == *liminal-sidebar* ]] && break; sleep 1; done
+[[ $shell == *liminal-sidebar* ]] && say "sidebar ok" || say "sidebar MISSING"
+say "shell complaints: $(journalctl -b --user-unit liminal-shell -o cat 2>/dev/null | grep -aE "scene: @|ERROR" | sort -u | head -8 | tr '\n' '|')"
 say "failed services: $(systemctl --failed --no-legend --plain | cut -d' ' -f1 | tr '\n' ' ')"
 say "not owned by root: $(find / /etc /usr /var -xdev -maxdepth 1 ! -user root | head -5 | tr '\n' ' ')"
+for i in $(seq 20); do [ -s /sys/kernel/sched_ext/root/ops ] && break; sleep 1; done
+say "scheduler after $i s: $(systemctl is-active scx_loader), $(journalctl -b -u scx_loader -o cat --no-pager | tail -4 | tr '\n' '|')"
 drive=$(lsblk -ndo PKNAME "$(findmnt -no SOURCE / | sed 's/\[.*//')"); drive=${drive:-vda}
 say "name: $(. /etc/os-release && echo "$PRETTY_NAME")"
 say "tuning: swappiness $(sysctl -n vm.swappiness), swap $(swapon --noheadings --show=NAME | xargs basename -a), scheduler $(cat /sys/kernel/sched_ext/root/ops 2>/dev/null | cut -d_ -f1), drive $(sed 's/.*\[\(.*\)\].*/\1/' "/sys/block/$drive/queue/scheduler"), large pages $(sed 's/.*\[\(.*\)\].*/\1/' /sys/kernel/mm/transparent_hugepage/enabled), network $(sysctl -n net.ipv4.tcp_congestion_control)"

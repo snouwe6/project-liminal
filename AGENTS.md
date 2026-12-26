@@ -22,3 +22,7 @@ Read [docs/mandate.md](docs/mandate.md) first: what the owner wants, and their r
 `[area] What changed`, then why, then `Test:` with what proved it. Areas: system, build, iso, installer, shell, tests, docs, ci. Push after every finished piece.
 
 Nothing private goes in here: no names, addresses, data places or logs from a real machine.
+
+## Seeing it
+`nix develop ./tools/studio -c tools/studio/shot.sh OUT [steps.sh]` starts the shell in an Umbriel without a screen and takes pictures, in seconds. The same
+happens for the whole system in `tests/start.sh`, in minutes.

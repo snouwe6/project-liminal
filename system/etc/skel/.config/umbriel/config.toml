@@ -1,3 +1,5 @@
-# A small start; the owner's own settings come with step 4.
-[keybinds]
-"Mod+Return" = "spawn kitty"
+# Your settings for windows, keys and touchpad. What you write here wins; updates never touch
+# this file. The defaults to look at or copy from: /usr/share/liminal/umbriel/default.toml
+# Everything there is to set: https://docs.noctalia.dev/umbriel
+[include]
+files = ["/usr/share/liminal/umbriel/default.toml"]

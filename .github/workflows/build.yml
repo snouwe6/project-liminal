@@ -1,10 +1,11 @@
 name: Build
 
-# Four steps, each only when something it depends on has changed:
-#   check   scripts and quick tests (seconds)
-#   system  the image, then a start in a virtual machine
-#   iso     the image on a stick
-#   install from the stick onto a drive with other systems, and a start from there
+# Five steps, each only when something it depends on has changed:
+#   check     scripts and quick tests (seconds)
+#   packages  the few programs nobody else builds as we need them
+#   system    the image, then a start in a virtual machine
+#   iso       the image on a stick
+#   install   from the stick onto a drive with other systems, and a start from there
 # Every Monday everything is built anew: that is when a package from outside breaks us.
 
 on:
@@ -34,8 +35,25 @@ jobs:
       - run: git ls-files -z | xargs -0 grep -slZE '^#!.*\bbash' | xargs -0 shellcheck -S warning
       - run: bash tests/installer.sh
 
-  system:
+  packages:
     needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: key
+        run: echo "key=packages-${{ hashFiles('build/recipes.sh', 'build/recipes/**') }}-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: kept
+        with: { path: out/packages, key: '${{ steps.key.outputs.key }}' }
+      - name: Build
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: $arch "$prepare; time build/recipes.sh out"
+
+  system:
+    needs: packages
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -43,13 +61,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: key
-        run: echo "key=system-${{ hashFiles('build/image.sh', 'build/packages', 'build/keys/**', 'system/**') }}-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+        run: echo "key=system-${{ needs.packages.outputs.key }}-${{ hashFiles('build/image.sh', 'build/packages', 'build/keys/**', 'system/**', 'shell/**', 'wallpapers/**') }}-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: kept
         with: { path: out, key: '${{ steps.key.outputs.key }}' }
+      - uses: actions/cache/restore@v4
+        if: steps.kept.outputs.cache-hit != 'true'
+        with: { path: out/packages, key: '${{ needs.packages.outputs.key }}', fail-on-cache-miss: true }
       - name: Build
         if: steps.kept.outputs.cache-hit != 'true'
-        run: $arch "$prepare arch-install-scripts btrfs-progs; time build/image.sh out"
+        run: $arch "$prepare arch-install-scripts btrfs-progs cmake ninja qt6-declarative networkmanager-qt; time build/image.sh out"
       - uses: actions/cache/save@v4
         if: steps.kept.outputs.cache-hit != 'true'
         with: { path: out, key: '${{ steps.key.outputs.key }}' }

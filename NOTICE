@@ -10,6 +10,10 @@ Taken from others, with thanks:
   CachyOS, GPL-3.0
     Packages and kernel; values in system/usr/lib.
 
+  Pond Interface, BSD-3-Clause, Copyright (c) Butterfly Interaction, Inc.
+    shell/ began as a copy of it on 2026-12-26 and keeps its licence, shell/LICENSE.
+    Its font, logos, manual and photographs are not part of this project.
+
   archiso, GPL-3.0-or-later
     iso/ follows its "baseline" profile.
 

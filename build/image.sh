@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the system: OUT/liminal.btrfs, a whole filesystem in one file with the system in its
-# subvolume "@". As root in an Arch Linux container:  build/image.sh OUT
+# subvolume "@". As root in an Arch Linux container, after build/recipes.sh OUT:  build/image.sh OUT
 #
 # Always from today's packages: CachyOS keeps no old ones. What is handed out is the image
 # that passed the tests, and OUT/packages.txt says exactly what is in it.
@@ -16,8 +16,19 @@ pacman-key --lsign-key "$(<"$repo/build/keys/cachyos.fingerprint")"
 
 mapfile -t packages < <(sed 's/#.*//' "$repo/build/packages" | tr -s ' ' '\n' | grep .)
 pacstrap -C "$repo/system/etc/pacman.conf" -G -M "$root" "${packages[@]}"
+# Our own packages, from build/recipes.sh, over the ones of the same name.
+pacman --root "$root" --config "$repo/system/etc/pacman.conf" -U --noconfirm "$out"/packages/*.pkg.tar.zst
 # --remove-destination: where a package put a link, as for os-release, our file replaces it.
 cp -a --no-preserve=ownership --remove-destination "$repo/system/." "$root/"
+
+# The shell. Its QML modules go where Qt looks for them; the one in C++ is built here.
+mkdir -p "$root"/usr/share/liminal "$root"/usr/lib/qt6/qml
+cp -r --no-preserve=ownership "$repo/shell" "$repo/wallpapers" "$root/usr/share/liminal/"
+cp -r "$root"/usr/share/liminal/shell/modules/Liminal "$root/usr/lib/qt6/qml/"
+rm -r "$root"/usr/share/liminal/shell/{modules,native}
+ln -s /usr/lib/qt6/qml "$root/usr/share/liminal/shell/modules"
+cmake -S "$repo/shell/native" -B "$work/native" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null
+DESTDIR=$root cmake --build "$work/native" --target install >/dev/null
 
 arch-chroot "$root" bash -euo pipefail -s <<'IN'
 sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen >/dev/null

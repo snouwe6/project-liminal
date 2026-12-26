@@ -31,6 +31,7 @@ What comes next, in order: [the roadmap](docs/roadmap.md).
 | Folder | |
 |---|---|
 | [`system/`](system/) | Our files, laid out as they lie on the drive |
+| [`shell/`](shell/) | Sidebar, notch, settings and lock screen, in Quickshell; grown from Pond's |
 | [`build/`](build/) | Makes the image and the ISO |
 | [`installer/`](installer/) | Puts it on a drive |
 | [`iso/`](iso/) | What starts from the stick |
@@ -42,8 +43,8 @@ To build it yourself you need Docker and about 10 GB:
 ```sh
 docker run --rm --privileged -v /dev:/dev -v "$PWD:/w" -w /w archlinux:base-devel bash -c '
   pacman-key --init && pacman-key --populate archlinux
-  pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs archiso grub
-  build/image.sh out && build/iso.sh out'
+  pacman -Syu --noconfirm --needed arch-install-scripts btrfs-progs archiso grub cmake ninja qt6-declarative networkmanager-qt
+  build/recipes.sh out && build/image.sh out && build/iso.sh out'
 ```
 
 ## Standing on

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Asks the desktop for something, from a key, a script or the terminal.
+set -euo pipefail
+
+help() {
+  cat <<'T'
+liminal volume up|down|mute        sound
+liminal mic                        microphone on or off
+liminal brightness up|down         screen
+liminal play|next|previous         music
+liminal settings [page]            open or close the settings
+liminal sidebar                    fold or unfold the sidebar
+liminal lock                       lock the screen
+liminal version                    which system this is
+T
+}
+ask() { exec qs -p "${LIMINAL_SHELL:-/usr/share/liminal/shell}" ipc call "$@"; }
+
+case "${1:-help} ${2:-}" in
+  "volume up")       ask volume increase ;;
+  "volume down")     ask volume decrease ;;
+  "volume mute")     ask volume muteOutput ;;
+  "mic "*)           ask volume muteInput ;;
+  "brightness up")   ask brightness increase ;;
+  "brightness down") ask brightness decrease ;;
+  "play "*)          ask media playPause ;;
+  "next "*)          ask media next ;;
+  "previous "*)      ask media previous ;;
+  "settings ")       ask settings toggle ;;
+  "settings "*)      ask settings open "$2" ;;
+  "sidebar "*)       ask sidebar toggle ;;
+  "lock "*)          exec loginctl lock-session ;;
+  "version "*)       . /etc/os-release; echo "$PRETTY_NAME, kernel $(uname -r)" ;;
+  "help "* | "-h "* | "--help "*) help ;;
+  *) help >&2; exit 2 ;;
+esac

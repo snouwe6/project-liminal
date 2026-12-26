@@ -34,7 +34,7 @@ grep -ao "TEST .*" "$out/boot.log" | tr -d '\r' || echo "TEST: the machine never
 
 bad=0
 has() { if grep -aqE "TEST $1" "$out/boot.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
-has "umbriel ok"; has "window ok"; has "name: Project Liminal"
+has "umbriel ok"; has "window ok"; has "sidebar ok"; has "name: Project Liminal"
 has "failed services: *.?$"; has "not owned by root: *.?$"
 has "tuning: swappiness 180, swap zram0, scheduler lavd, drive kyber, large pages madvise, network bbr"
 has "desktop protected: 1073741824 bytes, umbriel in session.slice"

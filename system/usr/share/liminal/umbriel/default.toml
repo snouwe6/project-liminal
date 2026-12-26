@@ -1,0 +1,176 @@
+# How windows, keys and the touchpad behave out of the box. Don't change it here, updates
+# replace this file: put your own lines into ~/.config/umbriel/config.toml.
+
+[general]
+mod_key = "Super"
+show_cheatsheet = false # Super+K shows the keys
+
+# ── Touchpad and keyboard ────────────────────────────────────────────────────
+[input.touchpad]
+tap = true
+natural_scroll = true
+click_method = "clickfinger" # press with one finger: left, with two: right
+disable_while_typing = true
+tap_and_drag = false
+scroll_factor = 0.5
+
+# Three fingers follow the windows: sideways along the row, up and down between workspaces.
+[input.touchpad.gestures.three_finger]
+up = "workspaces"
+down = "workspaces"
+left = "workspaces"
+right = "workspaces"
+
+# Four fingers: up for everything at once. Down belongs to the notch.
+[input.touchpad.gestures.four_finger]
+up = "overview"
+down = "none"
+left = "workspaces"
+right = "workspaces"
+
+[input.keyboard]
+repeat_rate = 40
+repeat_delay = 250
+
+[input.focus]
+follows_mouse = "sloppy" # the window under the pointer listens, until a key moves on
+
+# ── Look ─────────────────────────────────────────────────────────────────────
+[layout]
+gap = 10 # as far apart as the sidebar's cards from the edge
+extent_presets = [0.333, 0.5, 0.667, 1.0]
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+
+[appearance]
+border_width = 1
+corner_radius = 16 # the sidebar's corners
+
+[appearance.shadow]
+enabled = true
+softness = 40
+offset_x = 0
+offset_y = 12
+
+[appearance.blur]
+enabled = true
+radius = 12
+passes = 3
+noise = 0.02
+
+# ── Movement: one spring for everything that travels ─────────────────────────
+[animation.windows_move]
+enabled = true
+curve = "spring:0.8,560"
+
+[animation.windows_resize]
+enabled = true
+curve = "spring:0.8,560"
+
+[animation.workspaces]
+enabled = true
+style = "slide"
+curve = "spring:0.8,560"
+
+# A window you drag bends a little, like a sheet of paper.
+[animation.windows_drag]
+physics = true
+stiffness = 60.0
+damping = 7.0
+coupling = 60.0
+pointer_response = 2.6
+
+# ── Windows ──────────────────────────────────────────────────────────────────
+# A single window gets the whole screen; the second one makes it step aside.
+[[window_rule]]
+match.is_alone = true
+default_maximize = true
+
+# Terminals scroll by lines, so they need more of it (Omarchy).
+[[window_rule]]
+match.app_id = "^(kitty|Alacritty|foot)$"
+touchpad_scroll_factor = 1.5
+
+[[scratchpad]]
+name = "hidden"
+
+# A terminal that drops from the top edge, always the same one.
+[[scratchpad]]
+name = "terminal"
+spawn_when_empty = "kitty --class dropdown"
+hide_when_empty = true
+capture_launches = false
+
+[[window_rule]]
+match.app_id = "^dropdown$"
+default_scratchpad = "terminal"
+default_focused = true
+default_floating = true
+default_floating_size = { width = 0.7, height = 0.55 }
+default_position = { x = 0, y = 48, anchor = "top" }
+
+[screenshot]
+path = "~/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png"
+save_to_file = true
+copy_to_clipboard = true
+
+# ── Keys, as on a Mac: Super is Cmd ──────────────────────────────────────────
+[keybinds]
+"Mod+Return" = { action = "spawn kitty --single-instance", repeat = false }
+"Mod+D" = { action = "scratchpad-toggle terminal", repeat = false }
+"Mod+Comma" = { action = "spawn liminal settings", repeat = false }
+"Mod+S" = { action = "spawn liminal sidebar", repeat = false }
+"Mod+K" = { action = "cheatsheet-toggle", repeat = false }
+
+"Mod+W" = { action = "window-close", repeat = false }
+"Mod+H" = { action = "window-move-to-scratchpad hidden", repeat = false }
+"Mod+J" = "scratchpad-toggle hidden"
+"Mod+G" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+Shift+G" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Alt+Up" = "window-cycle-primary-extent"
+"Mod+Alt+Down" = "window-cycle-primary-extent-back"
+
+"Mod+Left" = "window-focus-or-output-left"
+"Mod+Right" = "window-focus-or-output-right"
+"Mod+Up" = "window-focus-or-output-up"
+"Mod+Down" = "window-focus-or-output-down"
+"Mod+Shift+Left" = "window-move-or-output-left"
+"Mod+Shift+Right" = "window-move-or-output-right"
+"Mod+Shift+Up" = "window-move-or-output-up"
+"Mod+Shift+Down" = "window-move-or-output-down"
+"Mod+Tab" = "window-switcher-hold"
+"Mod+Shift+Tab" = "window-switcher-hold reverse"
+"Mod+Grave" = "window-focus-next"
+
+"Ctrl+Up" = { action = "overview-toggle", repeat = false }
+"Mod+Alt+Left" = "workspace-previous"
+"Mod+Alt+Right" = "workspace-next"
+"Mod+1" = "workspace-switch --index 1"
+"Mod+2" = "workspace-switch --index 2"
+"Mod+3" = "workspace-switch --index 3"
+"Mod+4" = "workspace-switch --index 4"
+"Mod+5" = "workspace-switch --index 5"
+"Mod+Ctrl+1" = "window-move-to-workspace --index 1"
+"Mod+Ctrl+2" = "window-move-to-workspace --index 2"
+"Mod+Ctrl+3" = "window-move-to-workspace --index 3"
+"Mod+Ctrl+4" = "window-move-to-workspace --index 4"
+"Mod+Ctrl+5" = "window-move-to-workspace --index 5"
+
+"Mod+Shift+3" = { action = "screenshot-output", repeat = false }
+"Mod+Shift+4" = { action = "screenshot-region", repeat = false }
+"Mod+Shift+6" = { action = "screenshot-window", repeat = false }
+"Print" = { action = "screenshot-output", repeat = false }
+
+"Mod+Escape" = { action = "spawn liminal lock", repeat = false }
+
+"XF86AudioRaiseVolume" = { action = "spawn liminal volume up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn liminal volume down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn liminal volume mute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn liminal mic", allow_when_locked = true, repeat = false }
+"XF86AudioPlay" = { action = "spawn liminal play", allow_when_locked = true, repeat = false }
+"XF86AudioPause" = { action = "spawn liminal play", allow_when_locked = true, repeat = false } # what many headsets send
+"XF86AudioNext" = { action = "spawn liminal next", allow_when_locked = true, repeat = false }
+"XF86AudioPrev" = { action = "spawn liminal previous", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn liminal brightness up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn liminal brightness down", allow_when_locked = true }
