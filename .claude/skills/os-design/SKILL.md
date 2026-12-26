@@ -24,6 +24,8 @@ Before adding a new value, use one that exists.
 - It starts where the finger or the event is, and ends where the thing now lives.
 - One large movement at a time, the rest stays still. It can be interrupted and turned round.
 - Hover answers at once; only leaving fades. Nothing makes a person wait.
+- Whatever opens closes with Escape and with a click or tap beside it, and gives the keyboard back. Never wait for the pointer to leave: a finger has none.
+- Nothing opens because the pointer passed over it.
 - "Less movement" in the settings is honoured everywhere.
 
 ## Words

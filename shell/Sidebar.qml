@@ -29,6 +29,9 @@ PanelWindow {
   property string pendingPanel: ""
   readonly property var panels: ({wifi: wifiPanel, audio: audioPanel, bluetooth: bluetoothPanel})
 
+  readonly property string showing: Object.keys(panels).find(name => panels[name].opened)
+      ?? (Notifications.State.panelOpen && Notifications.State.panelOutputName === screen.name ? "notifications" : popup)
+
   function dismissPanels() {
     panelSwitchDelay.stop();
     pendingPanel = "";
@@ -136,11 +139,16 @@ PanelWindow {
   anchors { left: true; top: true; bottom: true }
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "liminal-sidebar"
-  WlrLayershell.keyboardFocus: workspacesCard.dragSession.active
+  // A panel takes the keyboard as it opens, and lets it go to a window that is clicked.
+  WlrLayershell.keyboardFocus: workspacesCard.dragSession.active || (panelOpen && taken.running)
       ? WlrKeyboardFocus.Exclusive : panelOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
   WlrLayershell.exclusionMode: ExclusionMode.Normal
   exclusiveZone: Theme.sidebarOuterMargin + (expanded
       ? Theme.sidebarCardExpandedWidth : Theme.sidebarCardCollapsedWidth)
+  Timer { id: taken; interval: 150 }
+  onPanelOpenChanged: if (panelOpen) taken.restart()
+  contentItem.focus: true
+  contentItem.Keys.onEscapePressed: dismissPanels()
   Behavior on collapseProgress { Motion {} }
 
   Column {

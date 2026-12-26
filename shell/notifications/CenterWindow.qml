@@ -61,7 +61,10 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: "liminal-notification-center-"
       + (outputName || "unknown")
+  WlrLayershell.keyboardFocus: requested ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
   WlrLayershell.exclusionMode: ExclusionMode.Ignore
+  contentItem.focus: true
+  contentItem.Keys.onEscapePressed: Notifications.State.closePanel()
 
   mask: Region {
     intersection: Intersection.Subtract

@@ -73,6 +73,7 @@ ShellRoot {
     function toggle(name: string) {
       if (["wifi", "audio", "bluetooth", "notifications", "calendar", "battery"].includes(name)) root.panelRequested(name);
     }
+    function state(): string { return sidebars.instances.map(here => here.showing).find(name => name) ?? ""; }
   }
 
   property var notches: []
@@ -144,9 +145,11 @@ ShellRoot {
   }
 
   Variants {
+    id: sidebars
     model: Quickshell.screens.filter(screen => Displays.hasSidebar(screen.name))
     delegate: Scope {
       required property var modelData
+      readonly property string showing: sidebar.showing
       Sidebar {
         id: sidebar
         screen: modelData

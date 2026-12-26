@@ -25,7 +25,6 @@ PanelWindow {
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.namespace: "liminal-controls-dismiss-"
       + (screen ? screen.name : "unknown")
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
   WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
   mask: Region {
