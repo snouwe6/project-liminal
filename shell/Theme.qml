@@ -25,6 +25,29 @@ Singleton {
   readonly property color sidebarHoverFill: colors.sidebarHoverFill
   readonly property color sidebarClearFill: colors.sidebarClearFill
 
+  // What the panes of the glass theme are made of, see Glass.qml.
+  readonly property var glasses: ["clear", "frosted"]
+  property string glass: "clear"
+  readonly property bool frosted: glass === "frosted"
+  function chooseGlass(kind) {
+    if (!glasses.includes(kind)) return;
+    glass = kind;
+    glassFile.setText(JSON.stringify({kind: kind}) + "\n");
+  }
+  FileView {
+    id: glassFile
+    path: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/liminal/glass.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: {
+      try {
+        const kind = JSON.parse(text()).kind;
+        if (root.glasses.includes(kind)) root.glass = kind;
+      } catch (error) { console.warn("Could not read the kind of glass:", error); }
+    }
+  }
+
   function reload() { themeFile.reload(); }
 
   FileView {

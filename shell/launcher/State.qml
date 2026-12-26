@@ -29,7 +29,7 @@ Singleton {
   // ── What there is ──────────────────────────────────────────────────────────
   readonly property var commands: [
     {name: "Settings", run: ["settings"]},
-    {name: "Appearance", run: ["settings", "appearance"], words: ["theme", "dark", "light", "glass", "notch"]},
+    {name: "Appearance", run: ["settings", "appearance"], words: ["theme", "dark", "light", "glass", "frosted", "notch"]},
     {name: "Wallpaper", run: ["settings", "wallpaper"], words: ["background", "picture"]},
     {name: "Displays", run: ["settings", "display"], words: ["screen", "monitor", "resolution", "scale"]},
     {name: "Mouse and touchpad", run: ["settings", "mouse"], words: ["pointer", "scroll", "gestures"]},

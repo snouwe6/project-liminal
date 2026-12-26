@@ -61,6 +61,12 @@ ShellRoot {
     function toggle() { root.expanded = !root.expanded; }
   }
 
+  IpcHandler {
+    target: "glass"
+    function choose(kind: string): void { Theme.chooseGlass(kind); }
+    function state(): string { return Theme.glass; }
+  }
+
   signal panelRequested(string name)
   IpcHandler {
     target: "panel"

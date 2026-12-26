@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import "settings/appearance" as Appearance
 
-// A pane of clear glass, lying behind whatever it is put into. See glass.frag.
+// A pane of glass, clear or frosted, lying behind whatever it is put into. See glass.frag.
 // It bends the picture its window offers as `glassBehind`, see ScreenBehind.qml. Without one,
 // or with onWallpaper, it bends the wallpaper.
 Item {
@@ -42,6 +42,7 @@ Item {
     property real bend: 22
     property real shine: Theme.colors.glassShine
     property real hold: root.hold
+    property real frost: Theme.frosted ? 26 : 0
     property real lip: root.behind ? root.lip : 0
     property size size: Qt.size(width, height)
     property point place: root.place

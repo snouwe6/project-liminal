@@ -1,5 +1,6 @@
 #version 440
-// Clear glass over the wallpaper. The middle is a clean pane: what lies behind stays sharp.
+// Glass over the wallpaper. Clear, its middle is a clean pane: what lies behind stays sharp.
+// Frosted, only light and colour come through.
 // Towards the rim it curves like a lens and bends the picture, and light from above runs
 // along the edge. Mirroring at the screen's edge, the smaller picture where the rim squeezes
 // it, and holding back only the light that text needs are learned from iNiR (GPL-3).
@@ -15,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     float hold;      // the brightest the pane may be on average, so that white text stays readable
     float calm;      // 1 where a window can lie behind: its writing steps back under ours
     float lip;       // this much at the screen's upper edge shows the notch itself: mirrored away
+    float frost;     // how far frosted glass scatters what is behind it; 0 is clear
     vec2 size;       // of the pane
     vec2 place;      // of the pane on the screen
     vec2 screen;
@@ -38,6 +40,16 @@ vec2 onPicture(vec2 at) {
     return 1.0 - abs(1.0 - mod(uv, 2.0));
 }
 
+// Sixteen looks around the point, evenly spread, each already a little soft.
+vec3 scattered(vec2 at) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 16; i++) {
+        float turn = 2.39996 * float(i), far = u.frost * sqrt((float(i) + 0.5) / 16.0);
+        sum += textureLod(wallpaper, onPicture(at + far * vec2(cos(turn), sin(turn))), 3.5).rgb;
+    }
+    return sum / 16.0;
+}
+
 void main() {
     vec2 at = qt_TexCoord0 * u.size, p = at - 0.5 * u.size;
     float d = edge(p), pixel = max(fwidth(d), 1e-4);
@@ -55,6 +67,8 @@ void main() {
                      textureLod(wallpaper, onPicture(at + thrown), small).g,
                      textureLod(wallpaper, onPicture(at + thrown * 1.06), small).b);
 
+    if (u.frost > 0.0) seen = scattered(at + thrown);
+
     // Over a bright place the pane takes away light, evenly and only as much as text needs.
     vec3 average = textureLod(wallpaper, onPicture(at), 5.5).rgb;
     float around = dot(average, vec3(0.2126, 0.7152, 0.0722));
@@ -62,7 +76,7 @@ void main() {
     // the soft tones of a picture are weaker than the limit and stay as sharp as they were.
     vec3 near = textureLod(wallpaper, onPicture(at), 4.0).rgb, detail = seen - near;
     float strength = max(max(abs(detail.r), abs(detail.g)), abs(detail.b));
-    seen = mix(seen, mix(near, average, 0.5) + detail * (0.045 / (0.045 + strength)), u.calm * (1.0 - curve * curve));
+    seen = mix(seen, mix(near, average, 0.5) + detail * (0.045 / (0.045 + strength)), u.frost > 0.0 ? 0.0 : u.calm * (1.0 - curve * curve));
     seen *= mix(min(1.0, u.hold / max(around, 1e-3)), 1.0, 0.35 * curve * curve);
     seen = mix(seen, u.tint.rgb, u.tint.a);
 

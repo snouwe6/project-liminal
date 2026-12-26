@@ -78,6 +78,21 @@ Settings.Modal {
       onToggled: Settings.State.openPage("wallpaper")
     }
     Rectangle {
+      visible: Shell.Theme.translucent
+      width: parent.width; height: 50; radius: 12; color: Shell.Theme.colors.accordionRow
+      Text {
+        x: 20; anchors.verticalCenter: parent.verticalCenter
+        text: "Glass"; font.family: Shell.Theme.fontFamily; font.pixelSize: 15; color: Shell.Theme.colors.text; opacity: 0.7
+      }
+      Settings.Switcher {
+        objectName: "glass"
+        anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
+        model: [{key: "clear", label: "Clear", width: 74}, {key: "frosted", label: "Frosted", width: 80}]
+        current: Shell.Theme.glass
+        onSelected: key => Shell.Theme.chooseGlass(key)
+      }
+    }
+    Rectangle {
       width: parent.width; height: 50; radius: 12; color: Shell.Theme.colors.accordionRow
       Text {
         x: 20; anchors.verticalCenter: parent.verticalCenter

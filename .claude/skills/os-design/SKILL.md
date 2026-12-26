@@ -15,7 +15,7 @@ Before adding a new value, use one that exists.
 - The wallpaper is the main event. Colours come from it; text stays readable on every one (4.5:1, measured on the actual picture).
 - Give every screen one thing that is clearly the largest. Tight groups, wide gaps between them.
 - Serif for what is said, plain type for what is read or pressed, monospace for code only.
-- The default material is clear glass, not frosted: what lies behind stays sharp, bends at the rim and catches light from above. Shadows fall downwards.
+- The default material is clear glass; frosted is a choice in the settings. Clear means: what lies behind stays sharp, bends at the rim and catches light from above. Shadows fall downwards.
 - Icons from one family, one stroke. No emoji, no letters as icons.
 - Say no to: cards inside cards, rows of equal boxes, small capitals above headings, gradient text, coloured stripes at the side of a box, charts without data.
 

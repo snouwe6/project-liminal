@@ -16,6 +16,7 @@ liminal calendar|battery|notifications
 liminal say TEXT [DETAIL]          let the notch say something: "Built", or "Copying" 40%
 liminal notch                      open or close the notch
 liminal notch glass|black|interface  what it is made of
+liminal glass clear|frosted        what the panes are made of
 liminal lock                       lock the screen
 liminal update                     bring everything up to date
 liminal undo                       go back to before the last update
@@ -49,6 +50,7 @@ case "${1:-help} ${2:-}" in
   "say "?*)          ask notch say "$2" "${3:-}" ;;
   "notch ")          ask notch toggle ;;
   "notch glass" | "notch black" | "notch interface") ask notch look "$2" ;;
+  "glass clear" | "glass frosted") ask glass choose "$2" ;;
   "lock "*)          exec loginctl lock-session ;;
   "update "*)        exec /usr/lib/liminal/update ;;
   "undo "*)          undo ;;
