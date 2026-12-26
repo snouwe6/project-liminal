@@ -67,6 +67,18 @@ windows_entry 1234-AB >> "$work/own/limine/limine.conf"
 is "Windows in the menu, from its own boot partition" "$(grep -c '^path: guid(1234-AB):/EFI/Microsoft/Boot/bootmgfw.efi$' "$work/own/limine/limine.conf")" 1
 is "and a menu to add to" "$(menu_file "$work/own")" "$work/own/limine/limine.conf"
 
+# The computer's own list of what to start.
+blkid() { echo 12ab-34; }
+efibootmgr() { # a firmware that keeps the entry, or only says so
+  echo "$*" >> "$work/firmware"
+  if [[ $* == -v ]]; then echo "BootOrder: 0003,0001"; echo "Boot0001* Windows Boot Manager	HD(1,GPT,99ff-01)"; [[ $keeps ]] && echo "Boot000A* Liminal	HD(3,GPT,12AB-34,0x800)/EFI\\BOOT\\BOOTX64.EFI"; fi; return 0
+}
+keeps=yes; start_entry /dev/sda /dev/sda3; is "the entry is there" $? 0
+is "for our boot partition" "$(grep -c -- '--create --disk /dev/sda --part 3 --label Liminal' "$work/firmware")" 1
+is "and asked for at the next start" "$(tail -1 "$work/firmware")" "--bootnext 000A"
+keeps=''; start_entry /dev/sda /dev/sda3; is "a firmware that only says yes is not believed" $? 1
+unset -f blkid efibootmgr
+
 # The menu.
 mkdir -p "$work/limine"; printf 'timeout: 4\nremember_last_entry: yes\n/NixOS\n//Version 1\nprotocol: linux\npath: boot():/k\n/Windows\nprotocol: efi\npath: boot():/w.efi' > "$work/limine/limine.conf"
 cp "$work/limine/limine.conf" "$work/before"
