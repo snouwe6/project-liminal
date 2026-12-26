@@ -27,11 +27,20 @@ def plain(text):
     return text[:start], text[start:]
 
 
+def serial(drive):
+    """A drive keeps its number wherever it is plugged in, as a real one does.
+
+    >>> serial("/w/out/disk-1.img")
+    'DISK1IMG'
+    """
+    return re.sub("[^A-Z0-9]", "", os.path.basename(drive).upper())
+
+
 class Machine:
     """Drives hang on USB, as on the laptop. The first one is started from."""
 
     def __init__(self, *drives, log, serial_login=False):
-        self.dir = tempfile.mkdtemp()
+        self.dir, self.drives = tempfile.mkdtemp(), drives
         self.log, self.seen, self.rest, self.at = open(log, "wb"), "", "", 0
         firmware = f"{self.dir}/vars"
         subprocess.run(["cp", VARS, firmware], check=True)
@@ -45,7 +54,7 @@ class Machine:
             cmd += ["-enable-kvm", "-cpu", "host"]
         for i, drive in enumerate(drives):
             cmd += ["-blockdev", f"driver=raw,node-name=d{i},file.driver=file,file.filename={drive}",
-                    "-device", f"usb-storage,id=usb{i},drive=d{i},serial=DRIVE{i},bootindex={i}"]
+                    "-device", f"usb-storage,id=usb{i},drive=d{i},serial={serial(drive)},bootindex={i}"]
         if serial_login:  # systemd starts a login on the serial line when asked like this
             cmd += ["-smbios", "type=11,value=io.systemd.credential:getty.ttys.serial=ttyS0"]
         self.qemu = subprocess.Popen(cmd)
@@ -113,7 +122,7 @@ class Machine:
         """Takes drive i away and gives it back."""
         self.command("device_del", id=f"usb{i}")
         time.sleep(seconds)
-        answer = self.command("device_add", driver="usb-storage", id=f"usb{i}", drive=f"d{i}", serial=f"DRIVE{i}")
+        answer = self.command("device_add", driver="usb-storage", id=f"usb{i}", drive=f"d{i}", serial=serial(self.drives[i]))
         if "error" in answer:
             raise SystemExit(f"BAD  the drive did not go back in: {answer}")
 
