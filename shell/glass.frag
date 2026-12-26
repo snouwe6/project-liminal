@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     float shine;     // the light on the edge
     float hold;      // the brightest the pane may be on average, so that white text stays readable
     float calm;      // 1 where a window can lie behind: its writing steps back under ours
+    float lip;       // this much at the screen's upper edge shows the notch itself: mirrored away
     vec2 size;       // of the pane
     vec2 place;      // of the pane on the screen
     vec2 screen;
@@ -30,6 +31,8 @@ float edge(vec2 p) {
 
 // The wallpaper fills the screen and is cropped, as wallpaper/Content.qml shows it.
 vec2 onPicture(vec2 at) {
+    float y = u.place.y + at.y;
+    if (y < u.lip) at.y += 2.0 * (u.lip - y);
     vec2 shown = u.picture_ * max(u.screen.x / u.picture_.x, u.screen.y / u.picture_.y);
     vec2 uv = (u.place + at - 0.5 * u.screen) / shown + 0.5;
     return 1.0 - abs(1.0 - mod(uv, 2.0));

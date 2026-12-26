@@ -19,13 +19,11 @@ Card {
   property bool soundOpen: false
   property bool settingsOpen: false
   property bool wifiHoverRetained: false
-  property bool keyboardVolumeVisible: false
   readonly property var activeToplevel: ToplevelManager.activeToplevel
   readonly property bool fullscreenCovered: activeToplevel !== null && activeToplevel.fullscreen
       && QsWindow.window !== null && activeToplevel.screens.some(s => s.name === QsWindow.window.screen.name)
   readonly property bool collapsed: collapseProgress >= 0.56
   readonly property bool besideSidebar: collapsed && !fullscreenCovered
-  readonly property bool collapsedVolumeVisible: (collapsed || fullscreenCovered) && keyboardVolumeVisible && !soundOpen
   // Wi-Fi metrics and the compact sound control share the same staged exit:
   // fade the content, hold the shell, then collapse its height.
   property bool hoverHeightRetained: false
@@ -56,7 +54,7 @@ Card {
   Component.onDestruction: Wifi.State.setRateConsumer(root, false)
   readonly property bool soundSliderRequested: !soundOpen && !wifiPresentationRequested
       && collapseProgress <= 0.001
-      && (soundHovered || keyboardVolumeVisible)
+      && soundHovered
   readonly property int openExpandedHeight:
       hoverHeightRetained ? 80 : 48
 
@@ -69,13 +67,6 @@ Card {
   onSoundButtonHoveredChanged: {
     if (soundButtonHovered) {
       wifiHoverRetained = false;
-    }
-  }
-
-  onSoundOpenChanged: {
-    if (soundOpen) {
-      keyboardVolumeVisible = false;
-      keyboardVolumeTimer.stop();
     }
   }
 
@@ -118,59 +109,6 @@ Card {
     stepSize: 0.01
     onMoved: Audio.State.setOutputVolume(compactSoundSlider.value)
 
-  }
-
-  LazyLoader {
-    active: root.collapsedVolumeVisible
-    PanelWindow {
-      id: volumeWindow
-      readonly property real cardX: root.besideSidebar ? Theme.sidebarOuterMargin + root.width + 4
-          : Math.round((screen.width + Theme.sidebarOuterMargin
-              + Theme.sidebarCardCollapsedWidth - Theme.sidebarCardExpandedWidth) / 2)
-      readonly property real cardBottom: root.besideSidebar ? Math.round(Theme.sidebarOuterMargin + root.height - 46 - 36) : 40
-      readonly property Item glassBehind: behind.picture
-      readonly property point glassCorner: Qt.point(0, (screen?.height ?? 0) - height)
-      ScreenBehind { id: behind; window: volumeWindow; active: true }
-      screen: root.QsWindow.window ? root.QsWindow.window.screen : null
-      color: "transparent"
-      BackgroundEffect.blurRegion: Theme.translucent ? volumeCard.blurRegion : null
-      implicitWidth: cardX + Theme.sidebarCardExpandedWidth + 67
-      implicitHeight: cardBottom + 36 + 67
-      anchors { left: true; bottom: true }
-      WlrLayershell.layer: WlrLayer.Overlay
-      WlrLayershell.namespace: "liminal-volume"
-      WlrLayershell.exclusionMode: ExclusionMode.Ignore
-      mask: Region {}
-
-      Item {
-        x: volumeWindow.cardX
-        y: 67
-        width: Theme.sidebarCardExpandedWidth
-        height: 36
-        Shadow {
-          anchors.fill: parent
-          cornerRadius: PanelStyle.radius
-          shadows: PanelStyle.controlShadows
-        }
-        Card {
-          id: volumeCard
-          onWallpaper: false
-          anchors.fill: parent
-          radius: PanelStyle.radius
-          classicColor: PanelStyle.surface
-        }
-        Slider {
-          x: 12
-          width: 132
-          height: 32
-          externalValue: Audio.State.outputVolume
-          muted: Audio.State.outputMuted
-          trackColor: Theme.colors.sidebarSliderTrack
-          interactive: false
-          hoverEnabled: false
-        }
-      }
-    }
   }
 
   Behavior on height {
@@ -292,8 +230,7 @@ Card {
         else if (slot === 1) root.soundButtonHovered = hovered;
       }
       readonly property bool selected: slot === 0 ? root.wifiOpen : slot === 1 ? root.soundOpen : slot === 2 && root.settingsOpen
-      restingOpacity: selected || (slot === 1 && root.keyboardVolumeVisible)
-          || (Theme.translucent && !root.soundSliderContentVisible) ? 1 : 0.6
+      restingOpacity: selected || (Theme.translucent && !root.soundSliderContentVisible) ? 1 : 0.6
       iconSource: modelData.icon ? Qt.resolvedUrl("assets/" + modelData.icon) : ""
       iconWidth: modelData.width
       iconHeight: modelData.height
@@ -311,8 +248,8 @@ Card {
       WheelHandler {
         enabled: action.slot === 1
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-        onWheel: event => Audio.State.adjustOutputVolume(
-            (event.inverted ? -1 : 1) * event.angleDelta.y / 120 * 0.01)
+        onWheel: event => Audio.State.setOutputVolume(Audio.State.outputVolume
+            + (event.inverted ? -1 : 1) * event.angleDelta.y / 120 * 0.01)
       }
 
       Rectangle {
@@ -353,18 +290,5 @@ Card {
     id: revealExit
     interval: PanelStyle.hoverCollapseDelay
     onTriggered: if (root.requestedReveal === "") root.hoverHeightRetained = false
-  }
-
-  Timer {
-    id: keyboardVolumeTimer
-    interval: 1200
-    onTriggered: root.keyboardVolumeVisible = false
-  }
-
-  function showKeyboardVolume() {
-    if (soundOpen)
-      return;
-    keyboardVolumeVisible = true;
-    keyboardVolumeTimer.restart();
   }
 }

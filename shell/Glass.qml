@@ -12,6 +12,7 @@ Item {
   // The brightest it may be on average. Lower where there is much to read.
   property real hold: 0.42
   property bool onWallpaper: false
+  property real lip: 0
   readonly property Item behind: onWallpaper ? null : window?.glassBehind ?? null
   readonly property bool ready: behind !== null || picture.status === Image.Ready
   readonly property var window: QsWindow.window
@@ -41,6 +42,7 @@ Item {
     property real bend: 22
     property real shine: Theme.colors.glassShine
     property real hold: root.hold
+    property real lip: root.behind ? root.lip : 0
     property size size: Qt.size(width, height)
     property point place: root.place
     property size screen: root.window ? Qt.size(root.window.screen.width, root.window.screen.height) : Qt.size(1, 1)

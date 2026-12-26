@@ -51,6 +51,7 @@ Singleton {
   property double suppressExternalUntil: 0
 
   signal keyboardOutputVolumeChanged(real value)
+  signal keyboardInputMuted(bool muted)
 
   function clampVolume(value) {
     const numeric = Number(value);
@@ -99,7 +100,9 @@ Singleton {
   }
 
   function toggleInputMute() {
-    if (hasInput) source.audio.muted = !source.audio.muted;
+    if (!hasInput) return;
+    source.audio.muted = !source.audio.muted;
+    keyboardInputMuted(source.audio.muted);
   }
 
   function appIcon(nodes) {

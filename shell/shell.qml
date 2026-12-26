@@ -9,6 +9,7 @@ import "settings" as Settings
 import "settings/appearance" as Appearance
 import "settings/system" as System
 import "notifications" as Notifications
+import "notch" as Notch
 import Liminal.Wallpaper as Wallpaper
 import Liminal.System
 
@@ -65,6 +66,21 @@ ShellRoot {
     }
   }
 
+  property var notches: []
+  IpcHandler {
+    target: "notch"
+    function say(text: string, detail: string): void {
+      const share = /^(\d{1,3})%$/.exec(detail);
+      Notch.State.say({text: text, detail: detail, level: share ? Number(share[1]) / 100 : -1});
+    }
+    function look(name: string): void { Notch.State.choose(name); }
+    function state(): string {
+      const here = root.notches.find(n => n.speaking) ?? root.notches[0];
+      return JSON.stringify({look: Notch.State.look, text: Notch.State.now?.text ?? "", level: Notch.State.now?.level ?? -1,
+                             width: here?.shapeWidth ?? 0, height: here?.shapeHeight ?? 0});
+    }
+  }
+
   IpcHandler {
     target: "settings"
     function toggle() { Settings.State.toggle(); }
@@ -86,6 +102,12 @@ ShellRoot {
         imageSource: Appearance.State.wallpaperUrl
       }
       Settings.Window { menuScreen: modelData }
+      Notch.Window {
+        id: notch
+        screen: modelData
+        Component.onCompleted: root.notches = root.notches.concat(notch)
+        Component.onDestruction: root.notches = root.notches.filter(n => n !== notch)
+      }
     }
   }
 
@@ -110,7 +132,6 @@ ShellRoot {
       Notifications.CenterWindow { bar: sidebar }
       Calendar.Window { bar: sidebar }
       Battery.Window { bar: sidebar }
-      Battery.Notification { bar: sidebar; above: toast }
       PanelDismissWindow { bar: sidebar }
     }
   }

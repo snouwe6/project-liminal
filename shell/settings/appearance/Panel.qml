@@ -3,6 +3,7 @@ import QtQuick
 import "." as Appearance
 import ".." as Settings
 import "../display" as Display
+import "../../notch" as Notch
 import "../.." as Shell
 
 Settings.Modal {
@@ -75,6 +76,20 @@ Settings.Modal {
       summary: Appearance.State.wallpaperMode === "dynamic" ? "Dynamic" : "Custom"
       navigation: true
       onToggled: Settings.State.openPage("wallpaper")
+    }
+    Rectangle {
+      width: parent.width; height: 50; radius: 12; color: Shell.Theme.colors.accordionRow
+      Text {
+        x: 20; anchors.verticalCenter: parent.verticalCenter
+        text: "Notch"; font.family: Shell.Theme.fontFamily; font.pixelSize: 15; color: Shell.Theme.colors.text; opacity: 0.7
+      }
+      Settings.Switcher {
+        objectName: "notch"
+        anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter }
+        model: [{key: "glass", label: "Glass", width: 74}, {key: "black", label: "Black", width: 74}, {key: "interface", label: "Sidebar", width: 80}]
+        current: Notch.State.look
+        onSelected: key => Notch.State.choose(key)
+      }
     }
     Accordion {
       objectName: "brightnessSection"

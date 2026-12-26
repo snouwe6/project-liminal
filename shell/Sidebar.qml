@@ -94,13 +94,6 @@ PanelWindow {
       else if (command === "toggle" || !bluetoothPanel.opened) root.togglePanel("bluetooth");
     }
   }
-  Connections {
-    target: Audio.State
-    function onKeyboardOutputVolumeChanged(value) {
-      if (Compositor.focusedOutputName === "" || root.screen.name === Displays.sidebarFor(Compositor.focusedOutputName))
-        controls.showKeyboardVolume();
-    }
-  }
 
   // For the panels that open over windows; the cards lie on the wallpaper.
   readonly property Item glassBehind: behind.picture
@@ -171,7 +164,6 @@ PanelWindow {
       maximumHeight: Math.max(64,
           bottomStack.y - Theme.sidebarCardGap - mainStack.y
           - timeCard.height - mediaCard.height - notificationCard.height - installsCard.height
-          - (keyboardFeedback.visible ? keyboardFeedback.height + Theme.sidebarCardGap : 0)
           - Theme.sidebarCardGap * (2 + (mediaCard.visible ? 1 : 0) + (installsCard.visible ? 1 : 0)))
       onFocusRequested: workspaceId => Compositor.focusWorkspace(workspaceId)
       onWindowRequested: windowId => Compositor.focusWindow(windowId)
@@ -194,12 +186,6 @@ PanelWindow {
       id: installsCard
       width: root.cardWidth
       collapseProgress: root.collapseProgress
-    }
-    KeyboardFeedback {
-      id: keyboardFeedback
-      screen: root.screen
-      collapseProgress: root.collapseProgress
-      expandedTopMargin: mainStack.y + keyboardFeedback.y
     }
   }
 
@@ -254,11 +240,6 @@ PanelWindow {
       width: root.cardWidth
       outputName: root.screen.name
       collapsed: root.collapseProgress > 0.5
-    }
-    BrightnessFeedback {
-      screen: root.screen
-      collapseProgress: root.collapseProgress
-      expandedBottomMargin: Theme.sidebarOuterMargin + controls.height + 8
     }
     BottomControls {
       id: controls
