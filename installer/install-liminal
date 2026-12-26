@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Installs Liminal in one of two ways:
+# Installs Liminal in one of three ways:
 #   into one partition of a drive that already starts other systems with Limine. It writes that
 #     partition, a folder "liminal" on the boot partition and one entry in the boot menu. Nothing
 #     else, and the partition table stays as it is.
-#   onto a whole drive, with a boot partition and a Limine of its own.
+#   into free space beside other systems, with a boot partition and a Limine of its own. No
+#     partition that is there is written, Windows' boot partition is only read.
+#   onto a whole drive, the same way.
 set -euo pipefail
 
 files=${FILES:-/run/archiso/bootmnt/liminal} log=/run/install-liminal.log
-apple=7c3457ef-0000-11aa-aa11-00306543ecac esp=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
+apple=7c3457ef-0000-11aa-aa11-00306543ecac linux=0fc63daf-8483-4772-8e79-3d69d8477de4 esp=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
 least=$((20 << 30))     # smallest partition worth installing to
 reserve=$((110 << 20))  # stays free on the boot partition: a new NixOS version needs up to 105 MB
 
@@ -33,8 +35,8 @@ targets() {
     | [.path, $d.path, .size, ($d.model // "unknown drive"), $what] | @tsv'
 }
 
-# Reads drives, prints the same line, with the drive in both places, for each whole drive we may
-# erase: nothing on it is mounted or in use, also not through a layer above, as with Ventoy.
+# Reads drives, prints "drive drive bytes model what" for each whole drive we may erase:
+# nothing on it is mounted or in use, also not through a layer above, as with Ventoy.
 whole_drives() {
   jq -r --argjson least "$least" '
     .blockdevices[] | select(.type == "disk" and .size >= $least)
@@ -42,6 +44,37 @@ whole_drives() {
     | select(all(.children[]?; has("children") | not))
     | ([.children[]? | [.label, .fstype, .path] | map(select(. != null and . != ""))[0]] | join(", ")) as $on
     | [.path, .path, .size, (.model // "unknown drive"), (if $on == "" then "empty" else $on end)] | @tsv'
+}
+
+# Reads what sfdisk says about a drive, prints "start sectors" of its largest free piece, on whole
+# megabytes. Only for GPT: an old table has room for four partitions, and Windows starts another way.
+largest_gap() {
+  jq -r '.partitiontable | select(.label == "gpt") | (1048576 / (.sectorsize // 512)) as $mb
+    | [{start: 0, size: .firstlba}, .partitions[]?, {start: (.lastlba + 1), size: 0}] | sort_by(.start) as $p
+    | [range(1; $p | length) | ((($p[. - 1].start + $p[. - 1].size) / $mb | ceil) * $mb) as $from
+       | {$from, size: (((($p[.].start) / $mb | floor) * $mb) - $from)}]
+    | max_by(.size) | select(.size > 0) | "\(.from) \(.size)"'
+}
+
+# Reads what sfdisk says, prints the partition that starts at sector $1.
+partition_at() { jq -r --argjson at "$1" 'first(.partitiontable.partitions[] | select(.start == $at) | .node)'; }
+
+# Reads drives, prints "free drive bytes model what" for each one with enough free space beside others.
+free_spaces() {
+  local part drive size model what table gap
+  while IFS=$'\t' read -r part drive size model what; do
+    [[ $what != empty ]] || continue
+    table=$(sfdisk --json "$drive" 2>/dev/null) || continue
+    read -r _ gap < <(largest_gap <<<"$table") || continue
+    size=$((gap * $(jq '.partitiontable.sectorsize // 512' <<<"$table"))); ((size < least)) || printf 'free\t%s\t%s\t%s\t%s\n' "$drive" "$size" "$model" "$what"
+  done < <(whole_drives)
+}
+
+# Reads drives, prints a Liminal that is neither $1 nor on drive $1. The image is copied as it is,
+# so two of them have the same label and the same number, and the kernel mixes them up.
+other_liminal() {
+  jq -r --arg to "$1" '.blockdevices[] | select(.path != $to) | .children[]?
+    | select(.fstype == "btrfs" and .label == "liminal" and .path != $to) | .path'
 }
 
 # Partition $2 of drive $1.
@@ -67,6 +100,10 @@ menu_file() {
 bring_limine() {
   install -D "${LIMINE:-/usr/share/limine}/BOOTX64.EFI" "$1/EFI/BOOT/BOOTX64.EFI"
   mkdir -p "$1/limine"; printf 'timeout: 3\n' > "$1/limine/limine.conf"
+}
+
+windows_entry() { # its boot partition's own number
+  printf '\n/Windows\nprotocol: efi\npath: guid(%s):/EFI/Microsoft/Boot/bootmgfw.efi\n' "$1"
 }
 
 # How the kernel finds partition $1, from what udev says about its drive. A drive on a cable gets
@@ -156,9 +193,47 @@ write_image() { # partition; shows and logs the speed of every second
 # Is Secure Boot on? The fifth byte says so. Our Limine is not signed, so it would not start.
 secure_boot() { [[ $(od -An -tu1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null) -eq 1 ]]; }
 
+# Makes the two partitions of our own on $1, from sector $2 with $3 sectors, or on all of it.
+# Sets boot and part.
+divide() {
+  local drive=$1 from=${2:-} many=${3:-} mb
+  if [[ ! $from ]]; then
+    sfdisk -q --wipe always --wipe-partitions always "$drive" >>"$log" 2>&1 <<M || return
+label: gpt
+size=2G, type=$esp, name="liminal boot"
+type=$linux, name="liminal"
+M
+    udevadm settle; boot=$(nth "$drive" 1) part=$(nth "$drive" 2)
+  else
+    mb=$((1048576 / $(blockdev --getss "$drive")))
+    made=$from made_on=$drive
+    sfdisk -q --append --wipe-partitions always "$drive" >>"$log" 2>&1 <<M || return
+start=$from, size=$((2048 * mb)), type=$esp, name="liminal boot"
+start=$((from + 2048 * mb)), size=$((many - 2048 * mb)), type=$linux, name="liminal"
+M
+    udevadm settle
+    boot=$(sfdisk --json "$drive" | partition_at "$from") part=$(sfdisk --json "$drive" | partition_at $((from + 2048 * mb)))
+  fi
+  [[ -b $boot && -b $part ]]
+}
+
+# Takes away again what divide made in free space, if the installation did not end well. Only
+# partitions that begin exactly there and have our name.
+made='' made_on=''
+undo() {
+  umount -R /mnt 2>/dev/null || true
+  [[ $made ]] || return 0
+  local at
+  for at in $(sfdisk --json "$made_on" | jq -r --argjson from "$made" '.partitiontable.partitions[]
+      | select((.start == $from and .name == "liminal boot") or (.start > $from and .name == "liminal")) | .node'); do
+    sfdisk -q --delete "$made_on" "${at##*[!0-9]}" >>"$log" 2>&1 || true
+  done
+  made=''; say "The free space is free again."
+}
+
 main() {
-  local found part drive size model what boot name password again tz free need checking i line root words sure whole=''
-  trap 'umount -R /mnt 2>/dev/null || true' EXIT
+  local found part drive size model what boot name password again tz free need checking i line root words sure own='' gap='' at other
+  trap undo EXIT
   [[ $EUID == 0 ]] || stop "this needs root."
   /lib/ld-linux-x86-64.so.2 --help | grep -q 'x86-64-v3 (supported' ||
     stop "this processor is too old: Liminal needs AVX2, which Intel has had since 2013 and AMD since 2015."
@@ -170,22 +245,27 @@ main() {
   clear
   say "\e[1mLiminal\e[0m, a first plain version: Umbriel and a terminal.\n"
 
-  mapfile -t found < <(drives | targets; drives | whole_drives)
+  places() { drives | targets; drives | free_spaces; drives | whole_drives; }
+  mapfile -t found < <(places)
   ((${#found[@]})) || stop "found no drive of 20 GB or more that is free to use, no Apple partition and no earlier Liminal."
-  say "Where to? What is there will be gone.\n"
+  say "Where to?\n"
   for i in "${!found[@]}"; do
     IFS=$'\t' read -r part drive size model what <<<"${found[i]}"
-    if [[ $part == "$drive" ]]; then say "  $((i + 1))  $part   $(gb "$size")   the whole drive   $model   on it: $what"
-    else say "  $((i + 1))  $part   $(gb "$size")   $what   on: $model, whose other systems stay"; fi
+    if [[ $part == free ]]; then say "  $((i + 1))  $drive   $(gb "$size")   the free space   $model   beside: $what, which stay"
+    elif [[ $part == "$drive" ]]; then say "  $((i + 1))  $part   $(gb "$size")   the whole drive, erased   $model   on it: $what"
+    else say "  $((i + 1))  $part   $(gb "$size")   $what, erased   on: $model, whose other systems stay"; fi
   done
   say ""
   i=$(ask "Number (nothing else to stop):")
   [[ $i =~ ^[1-9]$ && -n ${found[i - 1]:-} ]] || stop "nothing was changed."
   line=${found[i - 1]}; IFS=$'\t' read -r part drive size model what <<<"$line"
 
+  other=$(drives | other_liminal "$part")
+  [[ ! $other ]] || stop "there is already a Liminal on $other, and two on one computer would be mixed up. Choose that one, or unplug its drive. Nothing was changed."
+
   mkdir -p /mnt
-  if [[ $part == "$drive" ]]; then
-    whole=yes; ! secure_boot || stop "Secure Boot is on, and would not let Liminal start. Switch it off in the computer's settings first. Nothing was changed."
+  if [[ $part == "$drive" || $part == free ]]; then
+    own=$([[ $part == free ]] && echo free || echo whole); ! secure_boot || stop "Secure Boot is on, and would not let Liminal start. Switch it off in the computer's settings first. Nothing was changed."
   else
     boot=$(drives | boot_partition "$drive"); mount -o ro "$boot" /mnt
     menu_file /mnt >/dev/null || stop "no Limine menu on $boot, and in one partition Liminal only adds itself to one. Nothing was changed."
@@ -208,23 +288,32 @@ main() {
   say "\nChecking the stick ..."
   wait "$checking" || stop "the image on this stick is damaged. Copy it again. Nothing was changed."
   # Between choosing and now a drive may have been swapped.
-  { drives | targets; drives | whole_drives; } | grep -qxF "$line" || stop "the drives have changed. Start again. Nothing was changed."
+  [[ $'\n'$(places)$'\n' == *$'\n'"$line"$'\n'* ]] || stop "the drives have changed. Start again. Nothing was changed."
 
-  say "\n  \e[1m${whole:+The whole drive }$part, $(gb "$size"), ${whole:+$model, on it: }$what\e[0m will be erased."
+  case $own in
+    free) say "\n  Two new partitions in the \e[1mfree space of $drive, $(gb "$size"), $model\e[0m. Nothing else on it is written." ;;
+    whole) say "\n  \e[1mThe whole drive $drive, $(gb "$size"), $model, on it: $what\e[0m will be erased." ;;
+    *) say "\n  \e[1m$part, $(gb "$size"), $what\e[0m will be erased." ;;
+  esac
   say "  Name $name, time zone $tz.\n"
-  sure="ERASE${whole:+ ALL}"
+  case $own in free) sure=INSTALL ;; whole) sure="ERASE ALL" ;; *) sure=ERASE ;; esac
   [[ $(ask "Type $sure to go on:") == "$sure" ]] || stop "nothing was changed."
 
   say "\nWriting the system"
-  if [[ $whole ]]; then
-    sfdisk -q --wipe always --wipe-partitions always "$drive" >>"$log" 2>&1 <<M || stop "the drive could not be divided. Details: $log"
-label: gpt
-size=2G, type=$esp, name="liminal boot"
-type=0fc63daf-8483-4772-8e79-3d69d8477de4, name="liminal"
-M
-    udevadm settle; boot=$(nth "$drive" 1) part=$(nth "$drive" 2)
+  if [[ $own ]]; then
+    [[ $own == whole ]] || gap=$(sfdisk --json "$drive" | largest_gap)
+    # shellcheck disable=SC2086 # two numbers, or none
+    divide "$drive" $gap || stop "the drive could not be divided. Details: $log"
     mkfs.fat -F 32 -n LIMINALBOOT "$boot" >>"$log"
-    mount "$boot" /mnt; bring_limine /mnt; umount /mnt
+    mount "$boot" /mnt; bring_limine /mnt
+    # Windows is started from its own boot partition, which is only read.
+    mkdir -p /run/other
+    for at in $(lsblk -nro PATH,PARTTYPE "$drive" | awk -v esp="$esp" '$2 == esp {print $1}'); do
+      [[ $at != "$boot" ]] && mount -o ro "$at" /run/other 2>>"$log" || continue
+      [[ ! -f /run/other/EFI/Microsoft/Boot/bootmgfw.efi ]] || windows_entry "$(blkid -s PARTUUID -o value "$at")" >> /mnt/limine/limine.conf
+      umount /run/other
+    done
+    umount /mnt
   fi
   wipefs -qa "$part"
   write_image "$part"
@@ -259,11 +348,11 @@ M
   words=$(udevadm info -q property "$drive" | root_words "$part")
   add_entry "$(menu_file "$root/efi")" "$words" "$(graphics_words)"
   # The place in it is found without this too; some computers want the name.
-  [[ ! $whole ]] || efibootmgr --create --disk "$drive" --part 1 --label Liminal --loader '\EFI\BOOT\BOOTX64.EFI' >>"$log" 2>&1 ||
-    say "This computer did not take the new start entry. If it does not start by itself, choose the drive in its boot menu."
+  [[ ! $own ]] || efibootmgr --create --disk "$drive" --part "${boot##*[!0-9]}" --label Liminal --loader '\EFI\BOOT\BOOTX64.EFI' >>"$log" 2>&1 ||
+    say "This computer did not take the new start entry. If Liminal does not start by itself, choose in the computer's boot menu\nto start from a file: EFI, BOOT, BOOTX64.EFI on LIMINALBOOT."
   [[ $words != immortal=* ]] || say "This drive hangs on a cable: pulled out by accident, the system waits for it."
   install -D -m 600 "$log" "$root/var/log/install-liminal.log"
-  sync; umount -R /mnt
+  sync; umount -R /mnt; made='' # nothing to undo any more
 
   say "\n\e[1mDone.\e[0m Take the stick out after the screen goes dark, and choose Liminal in the menu."
   ask "Enter to restart:" >/dev/null

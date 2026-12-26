@@ -120,7 +120,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with: { path: out/liminal.iso, key: '${{ needs.iso.outputs.key }}', fail-on-cache-miss: true }
       - name: Install and start
-        run: $arch "$prepare arch-install-scripts btrfs-progs dosfstools python limine edk2-ovmf qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu; time tests/install.sh out && time tests/install-whole.sh out"
+        run: $arch "$prepare arch-install-scripts btrfs-progs dosfstools python limine edk2-ovmf qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu; time tests/install.sh out && time tests/install-own.sh whole out && time tests/install-own.sh beside out"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

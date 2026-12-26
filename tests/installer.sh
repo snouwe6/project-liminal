@@ -29,8 +29,42 @@ is "not the stick with Ventoy, whose image is mounted from a layer above" "$(dis
 is "not a drive that is mounted itself" "$(disk $big | sed 's/\[null\]/["[SWAP]"]/' | whole_drives)" ""
 is "not a small one" "$(disk 9000000000 | whole_drives)" ""
 is "partition 2 of a drive" "$(nth /dev/sda 2) $(nth /dev/nvme0n1 2) $(nth /dev/mmcblk0 1)" "/dev/sda2 /dev/nvme0n1p2 /dev/mmcblk0p1"
+
+# Free space: the largest piece between partitions, on whole megabytes, in sectors.
+table() { echo "{\"partitiontable\":{\"label\":\"$1\",\"device\":\"/dev/sda\",\"firstlba\":34,\"lastlba\":$2,\"sectorsize\":512,\"partitions\":[$3]}}"; }
+at() { echo "{\"node\":\"/dev/sda$1\",\"start\":$2,\"size\":$3}"; }
+is "free space at the end" "$(table gpt 209715166 "$(at 1 2048 1048576),$(at 2 1050624 41943040)" | largest_gap)" "42993664 166719488"
+is "free space in the middle, partitions in any order" "$(table gpt 209715166 "$(at 2 166721536 42991616),$(at 1 2048 1048576)" | largest_gap)" "1050624 165670912"
+is "starts on a whole megabyte" "$(table gpt 209715166 "$(at 1 2048 1000)" | largest_gap)" "4096 209709056"
+is "none on a full drive" "$(table gpt 209715166 "$(at 1 34 209715133)" | largest_gap)" ""
+is "none in an old partition table" "$(table dos 209715166 "$(at 1 2048 1048576)" | largest_gap)" ""
+is "the partition that starts there" "$(table gpt 209715166 "$(at 1 2048 1048576),$(at 5 1050624 9)" | partition_at 1050624)" "/dev/sda5"
+sfdisk() { [[ $2 == /dev/nvme0n1 ]] && table gpt 976773134 "$(at 1 2048 1048576),$(at 2 1050624 419430400)"; }
+beside="$(part nvme0n1p1 536870912 vfat ESP $esp),$(part nvme0n1p2 214748364800 ntfs Windows $ms)"
+is "offered beside Windows" "$(disk $big "$beside" | free_spaces)" "free	/dev/nvme0n1	284821553152	Quick	ESP, Windows"
+is "not on a drive in use" "$(disk $big "$beside,$(part nvme0n1p3 9 ext4 x $linux '"/run/archiso/bootmnt"')" | free_spaces)" ""
+sfdisk() { table gpt 122096640 "$(at 1 256 131072)" | sed 's/"sectorsize":512/"sectorsize":4096/'; }
+is "counts in the drive's own sectors" "$(disk $big "$beside" | free_spaces | cut -f3)" "499569917952"
+unset -f sfdisk
+is "a second Liminal is found" "$(drive "$(part sda4 171898638336 btrfs liminal $apple)" | other_liminal /dev/sdb)" "/dev/sda4"
+is "the one that is replaced does not count" "$(drive "$(part sda4 171898638336 btrfs liminal $apple)" | other_liminal /dev/sda4)" ""
+is "nor one on the drive that is erased" "$(drive "$(part sda4 171898638336 btrfs liminal $apple)" | other_liminal /dev/sda)" ""
+
+# Real partitions, in a file. There are no devices for them there, so divide has to fail, and undo to tidy up.
+# shellcheck disable=SC2034 # the installer's own variables
+log=$work/log img=$work/img; truncate -s 30G "$img"
+printf 'label: gpt\nsize=512M, type=%s\nsize=1G, type=%s\n' $esp $ms | sfdisk -q "$img"
+udevadm() { :; }; blockdev() { echo 512; }; umount() { :; }
+before=$(sfdisk -d "$img"); read -r from many < <(sfdisk --json "$img" | largest_gap)
+divide "$img" "$from" "$many"; is "no devices, no success" $? 1
+is "two partitions were made" "$(sfdisk --json "$img" | jq -c '[.partitiontable.partitions[].name]')" '[null,null,"liminal boot","liminal"]'
+undo >/dev/null; is "undo leaves the table as it was" "$(sfdisk -d "$img")" "$before"
+undo >/dev/null; is "undo without anything to undo" "$(sfdisk -d "$img")" "$before"
+unset -f udevadm blockdev umount
 mkdir -p "$work/own"; echo limine > "$work/BOOTX64.EFI"; LIMINE=$work bring_limine "$work/own"
 is "its own Limine, where every computer looks" "$(cat "$work/own/EFI/BOOT/BOOTX64.EFI")" limine
+windows_entry 1234-AB >> "$work/own/limine/limine.conf"
+is "Windows in the menu, from its own boot partition" "$(grep -c '^path: guid(1234-AB):/EFI/Microsoft/Boot/bootmgfw.efi$' "$work/own/limine/limine.conf")" 1
 is "and a menu to add to" "$(menu_file "$work/own")" "$work/own/limine/limine.conf"
 
 # The menu.

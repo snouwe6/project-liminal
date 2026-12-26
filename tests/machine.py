@@ -37,13 +37,15 @@ def serial(drive):
 
 
 class Machine:
-    """Drives hang on USB, as on the laptop. The first one is started from."""
+    """Drives hang on USB, as on the laptop. The first one is started from, unless first is False:
+    then the firmware decides, from what it remembers in the file firmware."""
 
-    def __init__(self, *drives, log, serial_login=False):
+    def __init__(self, *drives, log, serial_login=False, firmware=None, first=True):
         self.dir, self.drives = tempfile.mkdtemp(), drives
         self.log, self.seen, self.rest, self.at = open(log, "wb"), "", "", 0
-        firmware = f"{self.dir}/vars"
-        subprocess.run(["cp", VARS, firmware], check=True)
+        firmware = firmware or f"{self.dir}/vars"
+        if not os.path.exists(firmware):
+            subprocess.run(["cp", VARS, firmware], check=True)
         cmd = ["qemu-system-x86_64", "-machine", "q35", "-m", "3072", "-smp", "2",
                "-device", "virtio-vga", "-display", "none", "-device", "qemu-xhci",
                "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}",
@@ -54,7 +56,7 @@ class Machine:
             cmd += ["-enable-kvm", "-cpu", "host"]
         for i, drive in enumerate(drives):
             cmd += ["-blockdev", f"driver=raw,node-name=d{i},file.driver=file,file.filename={drive}",
-                    "-device", f"usb-storage,id=usb{i},drive=d{i},serial={serial(drive)},bootindex={i}"]
+                    "-device", f"usb-storage,id=usb{i},drive=d{i},serial={serial(drive)}" + (f",bootindex={i}" if first else "")]
         if serial_login:  # systemd starts a login on the serial line when asked like this
             cmd += ["-smbios", "type=11,value=io.systemd.credential:getty.ttys.serial=ttyS0"]
         self.qemu = subprocess.Popen(cmd)

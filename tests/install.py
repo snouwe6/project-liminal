@@ -1,7 +1,7 @@
 """Answers the installer's questions, then signs in to the installed system.
    install.py install|start ISO-OR-- DISK FOLDER-FOR-LOGS
-   install.py whole ISO DISK FOLDER-FOR-LOGS    onto the whole drive
-   install.py again - DISK LOG    only starts it and waits until it switches itself off"""
+   install.py whole|beside ISO DISK FOLDER-FOR-LOGS [FIRMWARE]   onto the whole drive, or into its free space
+   install.py again - DISK LOG [FIRMWARE]    only starts it and waits until it switches itself off"""
 import re, sys, time
 from machine import Machine
 
@@ -18,22 +18,28 @@ def why(m):
     raise SystemExit("BAD  the installer stopped")
 
 
-step, iso, disk, out = sys.argv[1:]
-if step in ("install", "whole"):
-    whole = step == "whole"
-    m = Machine(iso, disk, log=f"{out}/install{'-whole' if whole else ''}.log", serial_login=True)
+OFFERED = {  # the stick is never among them; a whole drive with something on it comes last
+    "install": [r"1 +/dev/sd[ab]4 +26 GB +Apple", r"2 +/dev/sd[ab] +28 GB +the whole drive, erased .* on it: ESP, nixos"],
+    "whole": [r"1 +/dev/sd[ab] +28 GB +the whole drive, erased .* on it: empty"],
+    "beside": [r"1 +/dev/sd[ab] +27 GB +the free space .* beside: SYSTEM, .* stay", r"2 +/dev/sd[ab] +28 GB +the whole drive, erased"],
+}
+SURE = {"install": "ERASE", "whole": "ERASE ALL", "beside": "INSTALL"}
+
+step, iso, disk, out, *firmware = sys.argv[1:]
+firmware = firmware[0] if firmware else None
+if step in OFFERED:
+    name = "" if step == "install" else "-" + step
+    m = Machine(iso, disk, log=f"{out}/install{name}.log", serial_login=True, firmware=firmware)
     try:
         if "Stopped" in m.expect(r"Where to\?|Stopped:.*", 240).group(0):
             why(m)
-        choices = m.expect(r"(?s)gone\.\s(.*)Number", 60).group(1)
+        choices = m.expect(r"(?s)\s(.*)Number", 60).group(1)
         lines = [x.strip() for x in choices.splitlines() if x.strip()]
         print("offered:", lines)
         # Which of the two drives is sda changes from start to start.
-        # The stick is never among them. The drive with the other systems can be had as a whole, but comes last.
-        want = [r"1 +/dev/sd[ab] +26 GB +the whole drive .* on it: empty"] if whole else \
-               [r"1 +/dev/sd[ab]4 +26 GB +Apple", r"2 +/dev/sd[ab] +28 GB +the whole drive .* on it: ESP, nixos"]
+        want = OFFERED[step]
         assert len(lines) == len(want) and all(map(re.search, want, lines)), "BAD  wrong choices"
-        m.photo(f"{out}/installer{'-whole' if whole else ''}.png")
+        m.photo(f"{out}/installer{name}.png")
         m.say("1")
         m.expect("Your name", 30); m.say("Tester")          # refused: capital letter
         m.expect("Your name", 10); m.say("tester")
@@ -43,7 +49,7 @@ if step in ("install", "whole"):
         m.expect("Password:", 10); m.say("zebra71")
         m.expect("Once more:", 10); m.say("zebra71")
         m.expect("big city", 10); m.say("paris")
-        m.expect("Type ERASE ALL" if whole else "Type ERASE to", 240); m.say("ERASE ALL" if whole else "ERASE")
+        m.expect(f"Type {SURE[step]} to", 240); m.say(SURE[step])
         begin = time.time()
         m.expect("Setting it up", 600)
         print(f"written in {time.time() - begin:.0f} s")
@@ -54,7 +60,8 @@ if step in ("install", "whole"):
     finally:
         m.stop()
 elif step == "again":
-    m = Machine(disk, log=out)
+    # With a memory of its own the firmware starts what the installer entered there.
+    m = Machine(disk, log=out, firmware=firmware, first=not firmware)
     try:
         m.expect(r"TEST start \w+:", 180)
         m.wait_off(90)
