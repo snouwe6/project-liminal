@@ -1,339 +1,145 @@
-pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Window
-import QtQuick.VectorImage
-import "form"
-import Liminal.Daylight as Daylight
 import Liminal.System
+import "../.." as Shell
 
+// The lock and sign-in screen: an arched door of glass on the lower edge of the screen, with
+// the time in it. Typing lights marks on its threshold; the right word opens it.
 Item {
-    id: root
+  id: root
+  required property var controller // a Knock
+  property bool aside: false // the door is opening: DesktopCover draws the wall and the hole in it
+  property var inputTarget: null
+  property string revealText: ""
+  property bool showPassword: false
+  property bool interactive: true
+  property bool powerInteractive: interactive
+  property string displayName: ""
+  property bool multipleUsers: false
+  property bool hour24: false
+  property date now: new Date()
+  readonly property Item background: backdrop
+  readonly property real unit: Math.max(0.6, Math.min(height / 900, width / 900))
+  readonly property rect doorway: Qt.rect(door.x, door.y, door.width, door.height)
 
-    required property var controller
-    required property var exitTransition
-    property var inputTarget: null
-    property string revealText: ""
-    property bool showPassword: false
-    property bool passwordTooltipVisible: false
-    readonly property bool revealContentVisible: lockDisplay.revealContentVisible
-    property alias displayPhase: lockDisplay.displayPhase
-    property bool interactive: true
-    property bool powerInteractive: interactive
-    property bool restartInteractive: false
-    property bool wifiConnected: false
-    property string displayName: ""
-    property bool multipleUsers: false
-    property var compositors: []
-    property int compositorIndex: -1
-    property date now: new Date()
-    property bool hour24: false
-    property Component backgroundComponent: Component {
-        Daylight.Sky {
-            live: false
-            now: root.now
-            pixelRatio: root.pixelScale
-        }
-    }
-    readonly property Item background: backgroundLoader.item as Item
+  signal submitRequested
+  signal shutdownRequested
+  signal restartRequested
+  signal userStepRequested(int direction)
 
-    signal submitRequested
-    signal shutdownRequested
-    signal restartRequested
-    signal userStepRequested(int direction)
-    signal compositorRequested(int index)
+  onInteractiveChanged: if (!interactive) showPassword = false
+  function refocusInput() { if (inputTarget) inputTarget.forceActiveFocus(); }
 
-    clip: true
+  Timer { interval: 1000; repeat: true; running: true; onTriggered: root.now = new Date() }
+  Backdrop { id: backdrop; anchors.fill: parent }
+  MouseArea { anchors.fill: parent; enabled: root.interactive; hoverEnabled: true; onEntered: root.refocusInput(); onClicked: { corner.expanded = false; root.refocusInput(); } }
 
-    readonly property real canvasHeight: 1080
-    // Uniform scaling keeps the lock centered while wide layouts retain true
-    // physical screen edges for the reveal/power controls and footer copy.
-    readonly property real layoutScale: Math.min(height / canvasHeight, width / 960)
-    // A window can have a fractional scale even when Screen reports a rounded one.
-    readonly property real pixelScale: layoutScale * (Window.window?.devicePixelRatio ?? 1)
+  component Words: Text {
+    anchors.horizontalCenter: parent.horizontalCenter
+    color: "white"; renderType: Text.CurveRendering
+    font { family: "Onest"; pixelSize: 15 * root.unit }
+  }
 
-    onInteractiveChanged: {
-        if (!interactive)
-            showPassword = false;
+  Item {
+    id: door
+    width: 300 * root.unit
+    height: 640 * root.unit + width / 2 // it stands: the lower corners are below the screen
+    x: (root.width - width) / 2 + rattle.value
+    y: root.height - 640 * root.unit
+
+    Shell.Spring { id: rattle; damping: 0.22; stiffness: 1500; near: 0.3 }
+    Connections {
+      target: root.controller
+      function onPhaseChanged() { if (root.controller.phase === "wrong") rattle.release(520 * root.unit); }
     }
 
-    function refocusInput() {
-        if (inputTarget)
-            inputTarget.forceActiveFocus();
+    Pane {
+      anchors.fill: parent
+      behind: backdrop; place: Qt.point(door.x, door.y)
+      radius: width / 2; rim: 20 * root.unit; bend: 34 * root.unit; hold: 0.34
+      visible: !root.aside
     }
-
-    Theme {
-        id: theme
+    Rectangle { // small words stand here, on whatever picture
+      y: 330 * root.unit; width: parent.width; height: 310 * root.unit; visible: !root.aside
+      gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 0.45; color: "#70000000" } GradientStop { position: 1; color: "#8c000000" } }
     }
-
     Item {
-        id: canvas
-        objectName: "lockCanvas"
-        width: root.width / root.layoutScale
-        height: root.canvasHeight
-        x: 0
-        y: (root.height - height * root.layoutScale) / 2
-        transform: Scale {
-            origin.x: 0
-            origin.y: 0
-            xScale: root.layoutScale
-            yScale: root.layoutScale
+      anchors { top: parent.top; left: parent.left; right: parent.right }
+      height: 640 * root.unit
+      opacity: root.controller.phase === "right" ? 0 : 1
+      Behavior on opacity { NumberAnimation { duration: 80 } }
+
+      Column { // the largest thing here
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 56 * root.unit
+        spacing: -86 * root.unit
+        Repeater {
+          model: [root.hour24 ? Qt.formatTime(root.now, "HH") : String((root.now.getHours() + 11) % 12 + 1), Qt.formatTime(root.now, "mm")]
+          Words { required property string modelData; text: modelData; font { family: "Source Serif 4 Display"; pixelSize: 158 * root.unit } }
         }
+      }
+      Words { y: 400 * root.unit; text: Qt.formatDate(root.now, "dddd, d MMMM"); font.pixelSize: 16 * root.unit; opacity: 0.85 }
 
-        MouseArea {
-            anchors.fill: parent
-            enabled: root.interactive
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton
-            onEntered: root.refocusInput()
-            onClicked: root.refocusInput()
+      Item { // who
+        width: parent.width; height: 44 * root.unit; y: 474 * root.unit
+        Words { id: who; anchors.verticalCenter: parent.verticalCenter; text: root.displayName; width: Math.min(implicitWidth, 190 * root.unit); elide: Text.ElideRight; font { family: "Source Serif 4 Display"; pixelSize: 24 * root.unit } }
+        Repeater {
+          model: root.multipleUsers ? [-1, 1] : []
+          Item {
+            required property int modelData
+            width: 44 * root.unit; height: width
+            x: modelData < 0 ? 6 * root.unit : parent.width - width - 6 * root.unit
+            Words { anchors.centerIn: parent; anchors.horizontalCenter: undefined; text: parent.modelData < 0 ? "‹" : "›"; font.pixelSize: 26 * root.unit }
+            MouseArea { anchors.fill: parent; enabled: root.interactive; cursorShape: Qt.PointingHandCursor; onClicked: root.userStepRequested(parent.modelData) }
+          }
         }
+      }
 
-        Item {
-            id: backdrop
-            anchors.fill: parent
-            opacity: root.exitTransition.revealedQuadrantCount === 0 ? 1 : 0
-            Loader {
-                id: backgroundLoader
-                objectName: "background"
-                anchors.fill: parent
-                active: root.backgroundComponent !== null
-                sourceComponent: root.backgroundComponent
-            }
-            Image {
-                id: moon
-                objectName: "moon"
-                x: (parent.width - width) / 2
-                y: 704
-                width: 1226
-                height: 376
-                source: Qt.resolvedUrl("assets/moon.png")
-                fillMode: Image.PreserveAspectFit
-                asynchronous: false
-                opacity: root.exitTransition.moonVisible ? 1 : 0
-
-                Behavior on opacity { NumberAnimation { duration: 65 } }
-            }
-        }
-        Image {
-            x: (canvas.width - 1226) / 2; y: 704
-            width: 1226; height: 376
-            source: Qt.resolvedUrl("assets/moon.png")
-            fillMode: Image.PreserveAspectFit
-            visible: root.exitTransition.revealedQuadrantCount > 0 && root.exitTransition.moonVisible
-        }
-
-        Item {
-            id: periphery
-            objectName: "periphery"
-            anchors.fill: parent
-            opacity: root.exitTransition.peripheryVisible ? 1 : 0
-            visible: opacity > 0
-
-            Behavior on opacity { NumberAnimation { duration: 60 } }
-
-            UserHeader {
-                objectName: "identityHeader"
-                width: parent.width
-                theme: theme
-                displayName: root.displayName
-                multipleUsers: root.multipleUsers
-                compositors: root.compositors
-                compositorIndex: root.compositorIndex
-                enabled: root.interactive
-                onUserStepRequested: direction => root.userStepRequested(direction)
-                onCompositorRequested: index => root.compositorRequested(index)
-            }
-
-            Text {
-                id: passwordTooltip
-                objectName: "passwordTooltip"
-                renderType: Text.CurveRendering
-                visible: root.passwordTooltipVisible && root.interactive && lockDisplay.dateTimeVisible
-                    && root.controller.visibleCellCount === 13
-                x: (canvas.width - width) / 2
-                y: 238 - (baselineOffset - tooltipMetrics.capitalHeight)
-                width: 87
-                text: "Enter\nPassword"
-                horizontalAlignment: Text.AlignHCenter
-                color: theme.text
-                font.family: theme.displayFont
-                font.pixelSize: 20
-                lineHeightMode: Text.FixedHeight
-                lineHeight: 20
-                FontMetrics { id: tooltipMetrics; font: passwordTooltip.font }
-            }
-
-            Text {
-                renderType: Text.CurveRendering
-                objectName: "capsLockCaps"
-                visible: CapsLock.active
-                x: canvas.width / 2 - 199.5 - width / 2
-                y: 433 - (baselineOffset - tooltipMetrics.capitalHeight)
-                text: "CAPS"
-                color: theme.lavender
-                font: passwordTooltip.font
-            }
-
-            Text {
-                renderType: Text.CurveRendering
-                objectName: "capsLockLock"
-                visible: CapsLock.active
-                x: canvas.width / 2 + 228 - width
-                y: 433 - (baselineOffset - tooltipMetrics.capitalHeight)
-                text: "LOCK"
-                color: theme.lavender
-                font: passwordTooltip.font
-            }
-
-            Text {
-                renderType: Text.CurveRendering
-                objectName: "lockDate"
-                opacity: lockDisplay.dateTimeVisible ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
-                x: (80 + (canvas.width - 400) / 2) / 2 - 19 - width / 2
-                y: 506
-                text: Qt.formatDate(root.now, "ddd, MMM d")
-                color: theme.text
-                font.family: theme.displayFont
-                font.pixelSize: 20
-            }
-
-            Text {
-                renderType: Text.CurveRendering
-                objectName: "lockTime"
-                opacity: lockDisplay.dateTimeVisible ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
-                x: ((canvas.width + 400) / 2 + canvas.width - 80) / 2 - 24 - width / 2
-                y: 506
-                text: Qt.formatTime(root.now, root.hour24 ? "HH:mm" : "h:mm AP")
-                color: theme.text
-                font.family: theme.displayFont
-                font.pixelSize: 20
-            }
-
-            VectorImage {
-                objectName: "wifiStatus"
-                x: 10
-                y: 10
-                width: 24
-                height: 24
-                source: Qt.resolvedUrl("assets/wifi.svg")
-                preferredRendererType: VectorImage.CurveRenderer
-                visible: root.wifiConnected
-            }
-
-            Item {
-                objectName: "batteryStatus"
-                x: canvas.width - 76
-                y: 15
-                width: 66
-                height: 13
-                visible: Battery.present
-
-                Rectangle {
-                    y: 6
-                    width: parent.width
-                    height: 2
-                    radius: 1
-                    color: "#f8f9f9"
-                    opacity: 0.2
-                }
-                Rectangle {
-                    id: batteryFill
-                    y: 6
-                    width: parent.width * Battery.percentage / 100
-                    height: 2
-                    radius: 1
-                    color: theme.lavender
-                }
-                Rectangle {
-                    x: Math.max(0, batteryFill.width - width)
-                    width: batteryLabel.implicitWidth + 8
-                    height: parent.height
-                    radius: height / 2
-                    color: theme.lavender
-
-                    Text {
-                        id: batteryLabel
-                        renderType: Text.CurveRendering
-                        x: 4
-                        y: (parent.height + batteryMetrics.capitalHeight) / 2 - baselineOffset
-                        text: Battery.percentage + "%"
-                        color: "#1d1d1d"
-                        font.family: theme.uiFont
-                        font.styleName: "Bold"
-                        font.pixelSize: 11
-                        FontMetrics { id: batteryMetrics; font: batteryLabel.font }
-                    }
-                }
-            }
-
-            Item {
-                objectName: "revealButton"
-                x: 0
-                y: 480
-                width: 80
-                height: 80
-
-                VectorImage {
-                    anchors.fill: parent
-                    source: Qt.resolvedUrl(revealMouse.containsMouse ? "assets/reveal-hover.svg"
-                        : root.showPassword ? "assets/reveal-open.svg" : "assets/reveal.svg")
-                    preferredRendererType: VectorImage.CurveRenderer
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: root.interactive
-                    id: revealMouse
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.refocusInput();
-                        root.showPassword = !root.showPassword;
-                    }
-                }
-            }
-
-            PowerMenu {
-                objectName: "powerMenu"
-                x: canvas.width - 80
-                y: 480
-                theme: theme
-                enabled: root.powerInteractive
-                restartEnabled: root.restartInteractive
-                onShutdownRequested: {
-                    if (root.interactive)
-                        root.refocusInput();
-                    root.shutdownRequested();
-                }
-                onRestartRequested: {
-                    if (root.interactive)
-                        root.refocusInput();
-                    root.restartRequested();
-                }
-            }
-        }
-
-        Form {
-            id: lockDisplay
-            objectName: "lockDisplay"
-            displayScale: root.layoutScale
-            anchors.fill: parent
-            controller: root.controller
-            exitStep: root.exitTransition.exitStep
-            theme: theme
-            revealText: root.revealText
-            showPassword: root.showPassword
-            interactive: root.interactive
-            onSubmitRequested: root.submitRequested()
-        }
+      Marks {
+        id: marks
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 540 * root.unit; width: 176 * root.unit
+        unit: root.unit; knock: root.controller
+        opacity: root.showPassword ? 0 : 1
+      }
+      Words { // the word itself, for who asks to see it
+        visible: root.showPassword
+        anchors.bottom: marks.bottom; anchors.bottomMargin: 6 * root.unit
+        width: 176 * root.unit; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideLeft
+        text: root.revealText; font.pixelSize: 17 * root.unit
+      }
+      Item {
+        readonly property bool useful: root.controller.length > 0 && root.interactive
+        anchors.verticalCenter: marks.verticalCenter; x: marks.x + marks.width + 4 * root.unit
+        width: 44 * root.unit; height: width
+        opacity: useful ? eye.containsMouse ? 1 : 0.7 : 0
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Image { anchors.centerIn: parent; width: 18 * root.unit; height: width; sourceSize: Qt.size(54, 54); source: Qt.resolvedUrl("../../assets/" + (root.showPassword ? "eye-open" : "eye-closed") + ".svg") }
+        MouseArea { id: eye; anchors.fill: parent; enabled: parent.useful; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.refocusInput(); root.showPassword = !root.showPassword; } }
+      }
+      Words { // only what is true and useful now
+        y: 582 * root.unit; opacity: 0.85; font.pixelSize: 14 * root.unit
+        text: root.controller.phase === "wrong" ? "Wrong password"
+          : CapsLock.active ? "Caps Lock is on"
+          : root.controller.phase === "asking" ? ""
+          : root.controller.length > 0 ? "Enter opens"
+          : root.controller.fingerprintAvailable ? "Password or finger" : "Type your password"
+        MouseArea { anchors.fill: parent; anchors.margins: -14 * root.unit; enabled: root.interactive && root.controller.length > 0; onClicked: root.submitRequested() }
+      }
     }
+  }
 
-    Timer {
-        interval: 1000
-        repeat: true
-        running: true
-        onTriggered: root.now = new Date()
-    }
+  Words {
+    anchors { horizontalCenter: undefined; left: parent.left; bottom: parent.bottom; margins: 24 * root.unit }
+    visible: Battery.present && Battery.percentage <= 20 && !root.aside
+    text: "Battery at " + Battery.percentage + "%"
+    style: Text.Raised; styleColor: "#80000000"
+  }
+  Corner {
+    id: corner
+    anchors { right: parent.right; bottom: parent.bottom; margins: 20 * root.unit }
+    unit: root.unit; behind: backdrop; place: Qt.point(x, y)
+    enabled: root.powerInteractive; visible: !root.aside
+    onShutdownRequested: root.shutdownRequested()
+    onRestartRequested: root.restartRequested()
+  }
 }

@@ -13,7 +13,6 @@ Item {
     property bool active: false
     property bool released: false
     property string displayName: ""
-    property bool wifiConnected: false
     property bool hour24: false
     property list<string> presentationOutputs: []
     property var readyOutputs: ({})
@@ -37,13 +36,6 @@ Item {
         readyOutputs = outputs;
     }
 
-    // Hidden overlays may not repaint, so prepare their first reveal frame up front.
-    Frontend.ExitTransition {
-        id: overlayExit
-        exitStep: Math.max(1, root.exitTransition.exitStep)
-        animationPaused: true
-    }
-
     Variants {
         model: root.active ? Quickshell.screens : []
         delegate: PanelWindow {
@@ -51,7 +43,6 @@ Item {
             required property ShellScreen modelData
             readonly property string outputName: modelData.name
             readonly property bool showPresentation: root.presentationOutputs.includes(outputName)
-            readonly property int exitStep: overlayExit.exitStep
             property bool committedFrame: false
             readonly property bool ready: backingWindowVisible && width > 0 && height > 0 && committedFrame
 
@@ -69,8 +60,7 @@ Item {
                 committedFrame = false;
                 root.setReady(outputName, false);
             }
-            // Commit the first reveal frame before releasing the secure lock.
-            onExitStepChanged: if (!root.released) resetFrame()
+            // Its first frame, the door still shut, is on the screen before the lock lets go.
             onReadyChanged: root.setReady(outputName, ready)
             onBackingWindowVisibleChanged: if (!backingWindowVisible) resetFrame()
             onWidthChanged: resetFrame()
@@ -88,17 +78,16 @@ Item {
                 }
                 Frontend.DesktopCover {
                     anchors.fill: parent
-                    exitTransition: overlayExit
-                    coverColor: overlay.showPresentation ? "#1a1409" : "black"
+                    open: root.exitTransition.open
+                    door: view.doorway
                     background: overlay.showPresentation ? view.background : null
                 }
                 Frontend.Layout {
                     id: view
                     anchors.fill: parent
                     controller: root.controller
-                    exitTransition: overlayExit
+                    aside: true
                     interactive: false
-                    wifiConnected: root.wifiConnected
                     hour24: root.hour24
                     displayName: root.displayName
                     visible: overlay.showPresentation

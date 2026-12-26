@@ -1,43 +1,23 @@
 import QtQuick
+import "../.." as Shell
 
+// The door opening: 0 closed, 1 as wide as the screen. It can be started and held, until the
+// desktop behind it is ready to be seen.
 Item {
-    id: root
+  id: root
+  property bool started: false
+  property bool animationPaused: false
+  readonly property bool running: started && !animationPaused
+  readonly property real open: way.value
+  signal finished
 
-    property int exitStep: 0
-    property real speed: 1.0
-    property bool animationPaused: false
+  function start() { started = true; }
+  function reset() { started = false; }
 
-    readonly property bool running: exitStep >= 1 && exitStep <= 4
-    readonly property bool complete: exitStep > 4
-    readonly property int revealedQuadrantCount: Math.min(4, exitStep)
-    readonly property bool peripheryVisible: exitStep <= 1
-    readonly property bool moonVisible: exitStep <= 2
-
-    signal started
-    signal finished
-
-    function start() {
-        exitStep = 1;
-        started();
-    }
-
-    function reset() {
-        exitStep = 0;
-    }
-
-    function stepAnimation() {
-        if (!running)
-            return;
-        // Hold the fourth step for a full tick before completing the exit.
-        exitStep++;
-        if (complete)
-            finished();
-    }
-
-    Timer {
-        interval: Math.max(16, 170 / root.speed)
-        running: root.running && !root.animationPaused
-        repeat: true
-        onTriggered: root.stepAnimation()
-    }
+  Shell.Spring {
+    id: way
+    to: root.running ? 1 : 0
+    damping: 1; stiffness: 190; near: 0.002
+    onRunningChanged: if (!running && root.running) root.finished()
+  }
 }

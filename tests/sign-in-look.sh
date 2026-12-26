@@ -3,7 +3,7 @@
 #   nix develop ./tools/studio -c tools/studio/shot.sh OUT tests/sign-in-look.sh
 set +e; bad=0
 is() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "BAD  $1: wanted '$3', got '$2'"; bad=1; fi; }
-here=$repo/shell/lockscreen/sign-in.qml
+here=$repo/shell/sign-in.qml
 state() { qs -p "$here" ipc call sign-in state 2>/dev/null | jq -r "$1"; }
 until_is() { for _ in $(seq 40); do [ "$(state "$1")" = "$2" ] && break; sleep 0.2; done; is "$3" "$(state "$1")" "$2"; }
 
@@ -21,6 +21,7 @@ wtype zebra; sleep 0.2; wtype -k Return
 for _ in $(seq 60); do kill -0 $screen 2>/dev/null || break; sleep 0.2; done
 is "starts the desktop" "$(xargs < "$out/greetd.txt")" "user ada wrong cancel_session user ada right starts start-umbriel"
 wait $screen; is "and ends" $? 0
+is "without a lock left behind" "$(grep -c "destroyed without unlocking" "$out/sign-in.log")" 0
 is "no window came" "$(timeout 1 umbriel subscribe windows | head -1 | jq '.data | length')" "$before"
 is "the password is in no log" "$(grep -c "zebra\|horse" "$out/sign-in.log")" 0
 grep -aE "WARN|ERROR" "$out/sign-in.log" | head

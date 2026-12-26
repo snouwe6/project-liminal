@@ -89,7 +89,7 @@ if [[ $(passwd -S tester) == "tester P"* ]]; then
   say "admin asks: $(admin)"
   for _ in $(seq 40); do [[ $(admin) == *'"again":true'* ]] && { say "admin refuses a wrong one"; break; }; sleep 0.5; done
   for _ in $(seq 40); do [ -s /tmp/admin ] && break; sleep 0.5; done
-  locked() { runuser -u tester -- timeout 2 qs -p /usr/share/liminal/shell/lockscreen ipc call lockscreen "$1" 2>/dev/null; }
+  locked() { runuser -u tester -- timeout 2 qs -p /usr/share/liminal/shell/lock.qml ipc call lockscreen "$1" 2>/dev/null; }
   say "admin: $(cat /tmp/admin), window $(admin | grep -o '"open":[a-z]*')"
   runuser -u tester -- umbriel msg spawn "liminal lock" >/dev/null 2>&1
   for _ in $(seq 40); do [ "$(locked isSecure)" = true ] && break; sleep 0.5; done

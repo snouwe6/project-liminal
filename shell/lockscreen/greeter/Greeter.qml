@@ -4,7 +4,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Greetd
 import Quickshell.Wayland
-import Liminal.System
 import "../frontend" as Frontend
 
 // The lock screen's face, asking greetd instead of the desktop: who signs in here gets a desktop.
@@ -34,7 +33,6 @@ ShellRoot {
         .map(one => ({name: one[0], realName: one[4].split(",")[0] || one[0]}))
     }
   }
-  NetworkStatus { id: network }
 
   Frontend.Controller {
     id: ui
@@ -49,7 +47,7 @@ ShellRoot {
       Greetd.createSession(root.person.name);
     }
     onSuccessAnimationFinished: { exitTransition.animationPaused = false; exitTransition.start(); }
-    onFinished: Greetd.launch(["start-umbriel"], [], true)
+    onFinished: Greetd.launch(["start-umbriel"], [], false)
   }
   Connections {
     target: Greetd
@@ -60,6 +58,9 @@ ShellRoot {
       Greetd.respond(root.secret);
       root.secret = "";
     }
+    // First out of the lock, then the end: ending while locked is an error to Umbriel, and to
+    // /usr/lib/liminal/sign-in that looks like a screen that broke.
+    function onLaunched() { lock.locked = false; Qt.callLater(Qt.quit); }
     function onReadyToLaunch() { ui.authenticationSucceeded(); }
     function onAuthFailure(message) { root.refuse(); }
     function onError(error) { console.warn("greetd:", error); root.refuse(); }
@@ -70,13 +71,20 @@ ShellRoot {
     locked: true
     onSecureChanged: if (secure) Quickshell.execDetached(["touch", Quickshell.env("XDG_RUNTIME_DIR") + "/sign-in-shown"])
     WlSessionLockSurface {
-      color: "#1a1409"
-      Frontend.Screen {
+      color: "#0b0d0e"
+      Frontend.DesktopCover {
         anchors.fill: parent
+        visible: ui.exitTransition.started
+        open: ui.exitTransition.open
+        background: face.background; door: face.doorway
+      }
+      Frontend.Screen {
+        id: face
+        anchors.fill: parent
+        aside: ui.exitTransition.started
         controller: ui
         displayName: root.person?.realName ?? ""
         multipleUsers: root.people.length > 1
-        wifiConnected: network.wifiConnected
         onUserStepRequested: direction => root.choose(direction)
       }
     }

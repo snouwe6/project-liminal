@@ -10,7 +10,6 @@ Item {
 
     required property var powerBackend
     property string displayName: ""
-    property bool wifiConnected: false
     property bool hour24: false
     property list<string> presentationOutputs: []
     readonly property bool secure: lockSession.secure
@@ -30,7 +29,6 @@ Item {
         exitTransition: ui.exitTransition
         released: flow.phase === "exiting"
         displayName: root.displayName
-        wifiConnected: root.wifiConnected
         hour24: root.hour24
         presentationOutputs: Quickshell.screens.filter(screen => root.showsPresentation(screen)).map(screen => screen.name)
     }
@@ -56,14 +54,13 @@ Item {
         WlSessionLockSurface {
             id: surface
             readonly property bool showPresentation: root.showsPresentation(screen)
-            color: showPresentation ? "#1a1409" : "black"
+            color: showPresentation ? "#0b0d0e" : "black"
 
             Frontend.Screen {
                 anchors.fill: parent
                 controller: ui
                 showPresentation: surface.showPresentation
                 displayName: root.displayName
-                wifiConnected: root.wifiConnected
                 hour24: root.hour24
             }
         }

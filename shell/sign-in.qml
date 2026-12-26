@@ -1,0 +1,3 @@
+import "lockscreen/greeter"
+
+Greeter {}

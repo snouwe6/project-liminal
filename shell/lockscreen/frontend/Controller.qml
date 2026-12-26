@@ -1,5 +1,4 @@
 import QtQuick
-import "form" as Form
 
 Item {
     id: root
@@ -56,7 +55,7 @@ Item {
             powerBackend.reboot();
     }
 
-    Form.AnimationController {
+    Knock {
         id: grid
         onSuccessAnimationFinished: root.successAnimationFinished()
         onErrorAnimationFinished: {

@@ -3,7 +3,6 @@ import QtQuick
 import QtCore
 import Quickshell
 import Quickshell.Io
-import Liminal.System
 
 ShellRoot {
     id: root
@@ -28,7 +27,6 @@ ShellRoot {
     }
 
     SessionInfo { id: info }
-    NetworkStatus { id: network }
     FileView {
         id: dateTime
         property bool hour24: false
@@ -52,7 +50,6 @@ ShellRoot {
         active: false
         sourceComponent: Session {
             displayName: info.displayName
-            wifiConnected: network.wifiConnected
             hour24: dateTime.hour24
             powerBackend: power
             presentationOutputs: (Quickshell.env("LIMINAL_LOCK_OUTPUTS") || "").split(",").filter(name => name.length > 0)

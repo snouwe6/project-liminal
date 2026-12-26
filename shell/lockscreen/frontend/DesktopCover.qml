@@ -1,50 +1,20 @@
-pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Window
 
-Item {
-    id: root
+// Everything but the doorway. Through it one sees what lies behind this window: the desktop.
+ShaderEffect {
+  id: root
+  property Item background: null
+  property rect door // where the door stands while it is shut
+  property real open: 0
+  property color cover: "black"
 
-    required property var exitTransition
-    property Item background: null
-    property color coverColor: "#1a1409"
-
-    readonly property int splitX: Math.round(width * 1000 / 1920)
-    readonly property int splitY: Math.round(height * 400 / 1080)
-
-    readonly property var quadrants: [
-        Qt.rect(0, 0, splitX, splitY),
-        Qt.rect(0, splitY, splitX, height - splitY),
-        Qt.rect(splitX, splitY, width - splitX, height - splitY),
-        Qt.rect(splitX, 0, width - splitX, splitY)
-    ]
-
-    ShaderEffectSource {
-        id: backgroundTexture
-        sourceItem: root.background
-        textureSize: Qt.size(Math.ceil(root.width * (Window.window?.devicePixelRatio ?? 1)),
-            Math.ceil(root.height * (Window.window?.devicePixelRatio ?? 1)))
-        visible: false
-    }
-
-    Repeater {
-        model: 4
-        delegate: Rectangle {
-            required property int index
-            readonly property rect bounds: root.quadrants[index]
-            x: bounds.x
-            y: bounds.y
-            width: bounds.width
-            height: bounds.height
-            color: root.coverColor
-            clip: true
-            visible: root.exitTransition.revealedQuadrantCount < index + 1
-            ShaderEffect {
-                x: -parent.x; y: -parent.y
-                width: root.width; height: root.height
-                property var source: backgroundTexture
-                visible: root.background !== null
-            }
-        }
-    }
+  readonly property real over: 60 * open // past the edges, so that no round corner stays
+  property vector4d hole: Qt.vector4d(
+    door.x * (1 - open) - over, door.y * (1 - open) - over,
+    door.width + (width - door.width) * open + 2 * over, door.height + (height - door.height) * open + 2 * over)
+  property real radius: Math.min(hole.z / 2, door.width / 2 * (1 - open) + 40 * open)
+  property size size: Qt.size(width, height)
+  property real covered: background ? 1 : 0
+  property var picture: ShaderEffectSource { sourceItem: root.background; hideSource: root.visible; visible: false }
+  fragmentShader: Qt.resolvedUrl("../../door.frag.qsb")
 }

@@ -13,8 +13,8 @@ def run(action):
     if action not in ('lock', 'suspend'):
         raise ValueError('Unsupported session action')
     method = 'lock' if action == 'lock' else 'lockAndSuspend'
-    installed = Path('/usr/share/liminal/shell/lockscreen')
-    local = Path(__file__).resolve().parents[2] / 'lockscreen'
+    installed = Path('/usr/share/liminal/shell/lock.qml')
+    local = Path(__file__).resolve().parents[1] / 'lock.qml'
     # Reuse an existing installed or source instance before starting one.
     paths = list(dict.fromkeys((installed, local)))
     for path in paths:
@@ -22,7 +22,7 @@ def run(action):
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if result.returncode == 0:
             return
-    path = installed if installed.is_dir() else local
+    path = installed if installed.is_file() else local
     subprocess.run(['qs', '-d', '-p', str(path)], check=True)
     if action == 'lock':
         return
