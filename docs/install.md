@@ -31,6 +31,7 @@ or Liminal disappears from the menu.
 
 | Keys | |
 |---|---|
+| Super + Space | find and start programs, windows, settings; sums |
 | Super + K | all shortcuts |
 | Super + Enter | terminal |
 | Super + , | settings |
@@ -43,5 +44,5 @@ or Liminal disappears from the menu.
 ## Not there yet
 
 - **On a drive that hangs on a cable: do not unplug it while the system runs.** Surviving that comes later.
-- Browser and other apps, `liminal update`, a drawn sign-in screen, the notch.
+- Browser and other apps, `liminal update`, a drawn sign-in screen.
 - Tested in virtual machines only, not on a real computer yet, and not from a Ventoy stick.

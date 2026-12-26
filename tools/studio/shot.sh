@@ -7,7 +7,7 @@ repo=$(cd "$(dirname "$0")/../.." && pwd) out=$(realpath -m "$1") steps=${2:-}
 mkdir -p "$out"; rm -f "$out"/*.png "$out"/*.log
 work=$(mktemp -d); export HOME=$work XDG_RUNTIME_DIR=$work/run XDG_CONFIG_HOME=$work/config XDG_CACHE_HOME=$work/cache
 trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$work"' EXIT
-mkdir -m 700 "$XDG_RUNTIME_DIR"; mkdir -p "$XDG_CONFIG_HOME/umbriel" "$HOME/.local/share/fonts"
+mkdir -m 700 "$XDG_RUNTIME_DIR"; mkdir -p "$XDG_CONFIG_HOME/umbriel" "$HOME"/.local/share/{fonts,applications}
 cp "$repo"/system/usr/share/fonts/liminal/* "$HOME/.local/share/fonts/"
 
 build=${STUDIO_CACHE:-/tmp/liminal-studio}/native
@@ -37,15 +37,17 @@ umbriel config validate >"$out/validate.log" 2>&1 || { echo "BROKEN: Umbriel ref
 umbriel --overrides "$work/overrides.toml" >"$out/umbriel.log" 2>&1 &
 for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 0.1; done
 export WAYLAND_DISPLAY=wayland-0 UMBRIEL_SOCKET=$XDG_RUNTIME_DIR/umbriel-wayland-0.sock
+# A keyboard that stays: without one, each typed key would plug one in and pull it out again.
+wtype -s 600000 &
 # Sound, into a loudspeaker and from a microphone that only pretend.
 pipewire >"$out/sound.log" 2>&1 & sleep 0.5; wireplumber >>"$out/sound.log" 2>&1 & sleep 0.5
 for kind in Sink Source; do
   pw-cli create-node adapter "{ factory.name=support.null-audio-sink node.name=pretend-$kind node.description=\"Pretend $kind\" media.class=Audio/$kind object.linger=true audio.position=[FL FR] }" >>"$out/sound.log" 2>&1
 done
+export LIMINAL_SHELL=$repo/shell PATH=$repo/system/usr/bin:$PATH
 qs -p "$repo/shell" >"$out/shell.log" 2>&1 &
 cp "$repo"/shell/*.qsb "$out/"
 picture() { grim "$out/$1.png"; }
-export LIMINAL_SHELL=$repo/shell PATH=$repo/system/usr/bin:$PATH
 sleep "${WAIT:-3}"
 # shellcheck disable=SC1090
 if [ -n "$steps" ]; then source "$steps"; else picture desktop; fi

@@ -10,6 +10,7 @@ import "settings/appearance" as Appearance
 import "settings/system" as System
 import "notifications" as Notifications
 import "notch" as Notch
+import "launcher" as Launcher
 import Liminal.Wallpaper as Wallpaper
 import Liminal.System
 
@@ -83,6 +84,21 @@ ShellRoot {
     }
   }
 
+  property var launchers: []
+  IpcHandler {
+    target: "launcher"
+    function toggle(text: string): void { Launcher.State.toggle(text); }
+    function state(): string {
+      const here = root.launchers.find(l => l.open) ?? root.launchers[0];
+      return JSON.stringify({open: Launcher.State.opened !== "", chosen: Launcher.State.chosen, height: here?.paneHeight ?? 0, rowHeight: here?.rowHeight ?? 0,
+                             rows: Launcher.State.rows.map(row => ({kind: row.kind, title: Launcher.State.sure && row.ask ? "Press Enter again to " + row.ask : row.title, hint: row.hint}))});
+    }
+  }
+  Connections {
+    target: Compositor
+    function onLauncherRequested(outputName) { Launcher.State.open("", outputName); }
+  }
+
   IpcHandler {
     target: "settings"
     function toggle() { Settings.State.toggle(); }
@@ -104,6 +120,12 @@ ShellRoot {
         imageSource: Appearance.State.wallpaperUrl
       }
       Settings.Window { menuScreen: modelData }
+      Launcher.Window {
+        id: launcher
+        screen: modelData; output: modelData.name
+        Component.onCompleted: root.launchers = root.launchers.concat(launcher)
+        Component.onDestruction: root.launchers = root.launchers.filter(l => l !== launcher)
+      }
       Notch.Window {
         id: notch
         screen: modelData

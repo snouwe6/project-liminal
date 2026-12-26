@@ -54,7 +54,8 @@ size=$(state '.height | floor'); to "$(state .next.x)" "$(state .next.y)"; wlrct
 is "next song" "$(cat "$work/pressed" 2>/dev/null)" next
 is "and stays open" "$(state .open)" true
 to 200 700; wlrctl pointer click; sleep 0.6; is "a click beside it closes" "$(state .open)" false
-liminal notch; sleep 0.6; is "a command opens it" "$(state .open)" true
+liminal notch; sleep 0.6; wtype -k Escape; sleep 0.5; is "Escape closes it" "$(state .open)" false; liminal notch; sleep 0.6
+is "a command opens it" "$(state .open)" true
 picture notch-open-again
 is "the glass does not show its own old shape" "$(python3 - "$out/notch-open.png" "$out/notch-open-again.png" <<'P'
 import sys

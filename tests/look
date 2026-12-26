@@ -30,4 +30,11 @@ say "memory in use: $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END {print int(
 say "start: $(systemd-analyze 2>/dev/null | head -1)"
 journalctl -b -p warning --no-pager -o cat | tail -60 > /dev/ttyS0
 [ -f /usr/local/bin/look-more ] && . /usr/local/bin/look-more
+# Whoever runs the machine now presses Super + Space and types "wallp".
+say "press"
+for _ in $(seq 30); do
+  found=$(runuser -u tester -- timeout 2 qs -p /usr/share/liminal/shell ipc call launcher state 2>/dev/null)
+  [[ $found == *'"title":"Wallpaper"'* ]] && break; sleep 0.5
+done
+[[ $found == *'"open":true'*'"title":"Wallpaper"'* ]] && say "launcher ok" || say "launcher MISSING: $found"
 sleep 3; say "done"

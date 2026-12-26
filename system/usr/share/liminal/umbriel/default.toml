@@ -117,6 +117,7 @@ copy_to_clipboard = true
 
 # ── Keys, as on a Mac: Super is Cmd ──────────────────────────────────────────
 [keybinds]
+"Mod+Space" = { action = "spawn liminal launcher", repeat = false }
 "Mod+Return" = { action = "spawn kitty --single-instance", repeat = false }
 "Mod+D" = { action = "scratchpad-toggle terminal", repeat = false }
 "Mod+Comma" = { action = "spawn liminal settings", repeat = false }

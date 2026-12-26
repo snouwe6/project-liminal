@@ -184,8 +184,14 @@ Singleton {
     if (entry && target) return entry.id === target.id;
     return [appId, entry?.id, entry?.name].some(name => plain(name) === plain(wanted));
   }
+  function windowOf(appName, desktopEntry) {
+    return Object.values(_windows).find(w => appMatches(w.appId, appName, desktopEntry));
+  }
+  function titledWindows() {
+    return Object.values(_windows).filter(w => w.title).map(w => ({id: w.id, title: w.title, iconName: _appInfo(w.appId).iconName}));
+  }
   function focusApp(appName, desktopEntry) {
-    const window = Object.values(_windows).find(w => appMatches(w.appId, appName, desktopEntry));
+    const window = windowOf(appName, desktopEntry);
     if (window) focusWindow(window.id);
     return !!window;
   }

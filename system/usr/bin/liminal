@@ -8,6 +8,7 @@ liminal volume up|down|mute        sound
 liminal mic                        microphone on or off
 liminal brightness up|down         screen
 liminal play|next|previous         music
+liminal launcher [TEXT]            find and start: programs, windows, settings, sums
 liminal settings [page]            open or close the settings
 liminal sidebar                    fold or unfold the sidebar
 liminal wifi|sound|bluetooth       open or close a panel beside the sidebar
@@ -31,6 +32,7 @@ case "${1:-help} ${2:-}" in
   "play "*)          ask media playPause ;;
   "next "*)          ask media next ;;
   "previous "*)      ask media previous ;;
+  "launcher "*)      ask launcher toggle "${2:-}" ;;
   "settings ")       ask settings toggle ;;
   "settings "*)      ask settings open "$2" ;;
   "sidebar "*)       ask sidebar toggle ;;

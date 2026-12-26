@@ -54,7 +54,12 @@ else:
         time.sleep(3)
         m.photo(f"{out}/sign-in.png")
         m.press("tester\n"); time.sleep(2); m.press("secret\n")
-        m.expect("TEST done", 240)
+        m.expect("TEST press", 240)
+        m.command("send-key", keys=[{"type": "qcode", "data": key} for key in ("meta_l", "spc")])
+        time.sleep(1)
+        m.press("wallp")
+        m.expect("TEST launcher ok", 30)
+        m.expect("TEST done", 60)
         m.photo(f"{out}/installed.png")
     finally:
         m.stop()
