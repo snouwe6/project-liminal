@@ -5,11 +5,11 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out=$(realpath "${1:?folder of the build}") work=$(mktemp -d)
-rm -f "$out/boot.log" "$out/screen.png" "$out/launcher.png"; trap 'umount "$work/m" 2>/dev/null || true; rm -rf "$work"' EXIT
+rm -f "$out/boot.log" "$out/screen.png" "$out"/{launcher,notch}.png; trap 'umount "$work/m" 2>/dev/null || true; rm -rf "$work"' EXIT
 cp --sparse=always "$out/liminal.btrfs" "$work/disk"; truncate -s +2G "$work/disk"
 mkdir "$work/m"; mount -o loop "$work/disk" "$work/m"; btrfs filesystem resize max "$work/m" >/dev/null
 root=$work/m; [ -d "$root/@" ] && root=$root/@
-arch-chroot "$root" useradd -m -G wheel,video,input tester
+arch-chroot "$root" useradd -m -G wheel,video tester
 cat > "$root/etc/greetd/config.toml" <<'T'
 [terminal]
 vt = 1
@@ -17,7 +17,7 @@ vt = 1
 command = "env WLR_RENDERER_ALLOW_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 start-umbriel"
 user = "tester"
 T
-"$here/add-look.sh" "$root"
+"$here/add-look.sh" "$root"; install -m 755 "$here/touchpad.py" "$root/usr/local/bin/touchpad"
 umount "$work/m"
 
 kvm=(); [ -w /dev/kvm ] && kvm=(-enable-kvm -cpu host)
@@ -33,6 +33,7 @@ tell() { # each line is one request to the machine
 }
 press() { for keys; do echo "$keys" | sed -E 's/[a-z_]+/{"type":"qcode","data":"&"}/g; s/\+/,/g; s/.*/{"execute":"send-key","arguments":{"keys":[&]}}/'; done; }
 photo() { echo '{"execute":"screendump","arguments":{"filename":"'"$out/$1.png"'","format":"png"}}'; }
+heard "notch open"; photo notch | tell
 heard press; photo screen | tell
 { press meta_l+spc; echo; press w a l l p; photo launcher; } | grep . | tell
 heard "done"; echo '{"execute":"quit"}' | tell
@@ -46,7 +47,7 @@ glass=$(python3 -c 'import sys; from PIL import Image
 print(max(high - low for low, high in Image.open(sys.argv[1]).convert("RGB").crop((437, 194, 456, 218)).getextrema()))' "$out/launcher.png")
 if [ "$glass" -le 12 ]; then echo "ok   clean glass ($glass)"; else echo "BAD  the launcher shows itself in its glass ($glass)"; bad=1; fi
 has() { if grep -aqE "TEST $1" "$out/boot.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
-has "umbriel ok"; has "window ok"; has "sidebar ok"; has "launcher ok"; has "name: Project Liminal"
+has "umbriel ok"; has "window ok"; has "sidebar ok"; has "launcher ok"; has "touchpad: readable, keyboard: closed"; has "four fingers: true, short: false"; has "name: Project Liminal"
 has "failed services: *.?$"; has "not owned by root: *.?$"
 has "tuning: swappiness 180, swap zram0, scheduler lavd, drive kyber, large pages madvise, network bbr"
 has "desktop protected: 1073741824 bytes, umbriel in session.slice"

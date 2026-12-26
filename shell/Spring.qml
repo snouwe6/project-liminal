@@ -2,6 +2,7 @@ import QtQuick
 
 // A number that swings to its goal. Worked out from the clock, not step by step: a late frame
 // still lands in the right place. A new goal on the way takes over place and speed.
+// `follow` puts it somewhere at once, under a finger; `release` lets it swing on from there.
 //   Spring { id: wide; to: open ? 300 : 100 }   ->   width: wide.value
 FrameAnimation {
   id: root
@@ -27,6 +28,15 @@ FrameAnimation {
     _goal = to;
     running = true;
   }
+  function follow(place) { running = false; value = place; }
+  function release(speed) {
+    _from = value - to;
+    _push = speed;
+    _start = Date.now();
+    _goal = to;
+    running = true;
+  }
+
   property real _goal: 0
   on_ReadyChanged: _goal = to
   onTriggered: {

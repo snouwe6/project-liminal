@@ -1,0 +1,3 @@
+# The notch follows four fingers, so whoever sits at the machine may read the touchpad. Only the
+# touchpad: the group "input" would let every program read the keyboard too.
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", TAG+="uaccess"

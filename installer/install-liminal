@@ -175,7 +175,7 @@ LABEL=liminal  /home  btrfs  noatime,compress=zstd:1,subvol=/@home  0 0
 UUID=$(blkid -s UUID -o value "$boot")  /efi  vfat  noauto,umask=0077  0 0
 M
   ln -sf "/usr/share/zoneinfo/$tz" "$root/etc/localtime"
-  arch-chroot "$root" useradd -m -G wheel,video,input "$name"
+  arch-chroot "$root" useradd -m -G wheel,video "$name"
   chpasswd -R "$root" <<<"$name:$password"
   install -m 440 /dev/stdin "$root/etc/sudoers.d/wheel" <<<$'%wheel ALL=(ALL:ALL) ALL\nDefaults lecture=never'
 

@@ -12,7 +12,8 @@ PanelWindow {
   readonly property var news: Notch.State.now?.output === screen.name || !Notch.State.now?.output ? Notch.State.now : null
   readonly property bool open: Notch.State.opened === screen.name
   readonly property bool speaking: news !== null && !open
-  readonly property bool grown: open || speaking
+  readonly property bool pulled: Notch.State.pulledOn === screen.name
+  readonly property bool grown: open || speaking || pulled
   readonly property bool listening: Notch.State.listening
   readonly property bool fullscreen: ToplevelManager.activeToplevel !== null && ToplevelManager.activeToplevel.fullscreen
       && ToplevelManager.activeToplevel.screens.some(s => s.name === screen.name)
@@ -51,6 +52,23 @@ PanelWindow {
 
   Spring { id: wide; to: root.open ? panel.width + 48 : root.speaking ? Math.min(root.maximum, line.implicitWidth + 36) : root.listening ? 44 : 128 }
   Spring { id: high; to: root.open ? panel.height + 40 : root.speaking ? 42 : root.resting }
+  // Under four fingers it follows them, and swings on from there when they let go.
+  function between(rest, full) { return rest + (full - rest) * Notch.State.pulled; }
+  function follow() {
+    if (!pulled) return;
+    wide.follow(between(128, panel.width + 48));
+    high.follow(between(resting, panel.height + 40));
+  }
+  onPulledChanged: follow()
+  Connections {
+    target: Notch.State
+    function onPulledChanged() { root.follow(); }
+    function onReleased(output, speed) {
+      if (output !== root.screen.name) return;
+      wide.release(speed * (panel.width + 48 - 128));
+      high.release(speed * (panel.height + 40 - root.resting));
+    }
+  }
   readonly property alias shapeWidth: wide.value
   readonly property alias shapeHeight: high.value
   // Where a button is on the screen, for the tests.
@@ -124,7 +142,7 @@ PanelWindow {
       y: parent.height - height - 20
       enabled: root.open
       visible: opacity > 0
-      opacity: root.open ? 1 : 0
+      opacity: root.open ? 1 : root.pulled ? Theme.clamp01(Notch.State.pulled * 1.5 - 0.25) : 0
       Behavior on opacity { NumberAnimation { duration: root.open ? 100 : 60 } }
     }
     // Drawn at its final size; the edge uncovers it.

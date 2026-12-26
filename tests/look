@@ -30,6 +30,19 @@ say "memory in use: $(awk '/MemTotal/{t=$2} /MemAvailable/{a=$2} END {print int(
 say "start: $(systemd-analyze 2>/dev/null | head -1)"
 journalctl -b -p warning --no-pager -o cat | tail -60 > /dev/ttyS0
 [ -f /usr/local/bin/look-more ] && . /usr/local/bin/look-more
+# Four fingers on a pretend touchpad: a long pull opens the notch, a short one does not.
+if [ -x /usr/local/bin/touchpad ]; then
+  modprobe uinput
+  readable() { runuser -u tester -- test -r "$1" && echo readable || echo closed; }
+  open() { runuser -u tester -- qs -p /usr/share/liminal/shell ipc call notch state | grep -o '"open":[a-z]*' | cut -d: -f2; }
+  touchpad 4 4 > /tmp/pad & sleep 1.5; pad=$(readable "$(cat /tmp/pad)"); wait
+  keys=$(for k in /dev/input/by-path/*-kbd; do readable "$k"; done | sort -u | tr '\n' ' ')
+  say "touchpad: $pad, keyboard: ${keys% }"
+  short=$(open); touchpad 4 35 >/dev/null; long=$(open)
+  say "four fingers: $long, short: $short"
+  say "notch open"; sleep 3
+  runuser -u tester -- liminal notch; sleep 1
+fi
 # Whoever runs the machine now presses Super + Space and types "wallp".
 say "press"
 for _ in $(seq 30); do

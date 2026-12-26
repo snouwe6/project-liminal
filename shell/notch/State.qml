@@ -10,6 +10,8 @@ import "../battery" as Battery
 import "../bluetooth" as Bluetooth
 import "../media" as Media
 import "../settings/appearance" as Appearance
+import Liminal.System
+import "pull.js" as Pull
 
 // What the notch says. It is about now: the newest replaces the one before, and then it is quiet.
 // What stays true for a while belongs in the sidebar.
@@ -24,6 +26,36 @@ Singleton {
     const here = output || Compositor.focusedOutputName || Quickshell.screens[0].name;
     opened = opened === here ? "" : here;
   }
+  // ── Four fingers pull it open ──────────────────────────────────────────────
+  property string pulledOn: "" // the screen it is being pulled on
+  property real pulled: 0      // how far, 0 to 1
+  signal released(string output, real speed)
+  property var _pull: null
+  Connections {
+    target: Fingers
+    function onBegan(fingers) { root._pull = fingers === 4 && !root.opened ? Pull.begin(300) : null; }
+    function onMoved(sideways, down, seconds) {
+      const share = root._pull ? Pull.move(root._pull, sideways, down, seconds) : null;
+      if (typeof share !== "number") return;
+      root.pulled = share;
+      if (root.pulledOn) return;
+      root.now = null;
+      root.pulledOn = Compositor.focusedOutputName || Quickshell.screens[0].name;
+    }
+    function onEnded(cancelled, seconds) {
+      const output = root.pulledOn, result = root._pull ? Pull.end(root._pull, cancelled, seconds) : null;
+      root._pull = null;
+      if (!output) return;
+      if (result?.opens) root.opened = output;
+      root.pulledOn = "";
+      root.released(output, result?.speed ?? 0);
+    }
+  }
+  Connections {
+    target: Compositor
+    function onOverviewOpenChanged() { if (Compositor.overviewOpen) root.opened = ""; }
+  }
+
   onOpenedChanged: {
     Appearance.State.notchOutput = opened;
     if (opened) now = null;
@@ -32,7 +64,7 @@ Singleton {
   // {text, detail, icon, picture, level, colour, output}. level from 0 to 1 draws a bar.
   property var now: null
   function say(news) {
-    if (opened) return; // it shows all of this itself, and what you do there is not news
+    if (opened || pulledOn) return; // it shows all of this itself, and what you do there is not news
     now = Object.assign({text: "", detail: "", icon: "", picture: "", level: -1, colour: Theme.colors.text,
                          output: Compositor.focusedOutputName}, news);
     leave.interval = now.level >= 0 ? 1400 : 2600;

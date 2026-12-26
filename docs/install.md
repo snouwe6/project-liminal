@@ -36,7 +36,7 @@ or Liminal disappears from the menu.
 | Super + Enter | terminal |
 | Super + , | settings |
 | Super + S | fold the sidebar |
-| Super + Shift + S | open the notch: music, volume, brightness, devices |
+| four fingers down, or Super + Shift + S | open the notch: music, volume, brightness, devices |
 | Super + W | close a window |
 
 `liminal` in the terminal shows what else can be asked for.

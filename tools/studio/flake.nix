@@ -8,7 +8,7 @@
     in {
       devShells.x86_64-linux.default = pkgs.mkShell {
         packages = with pkgs; [
-          quickshell umbriel.packages.x86_64-linux.default grim wlrctl wl-clipboard wtype kitty jq cmake ninja gcc pkg-config wayland
+          quickshell umbriel.packages.x86_64-linux.default grim wlrctl wl-clipboard wtype kitty jq cmake ninja gcc pkg-config wayland libinput udev
           qt6.qtbase qt6.qtdeclarative qt6.qtsvg qt6.qtwayland qt6.qtmultimedia qt6.qt5compat qt6.qtshadertools
           kdePackages.networkmanager-qt (python3.withPackages (p: [ p.pygobject3 p.dbus-python p.pillow p.pyqt6 ]))
           papirus-icon-theme source-serif ibm-plex dbus pipewire wireplumber
