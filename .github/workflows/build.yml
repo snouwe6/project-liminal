@@ -128,3 +128,6 @@ jobs:
           path: |
             out/*.log
             out/*.png
+      # Only an ISO that was just installed and started from is kept for people.
+      - uses: actions/upload-artifact@v4
+        with: { name: liminal-iso, path: out/liminal.iso, retention-days: 14, compression-level: 0, if-no-files-found: error }

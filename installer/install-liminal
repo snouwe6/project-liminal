@@ -177,7 +177,7 @@ M
   ln -sf "/usr/share/zoneinfo/$tz" "$root/etc/localtime"
   arch-chroot "$root" useradd -m -G wheel,video,input "$name"
   chpasswd -R "$root" <<<"$name:$password"
-  install -m 440 /dev/stdin "$root/etc/sudoers.d/wheel" <<<"%wheel ALL=(ALL:ALL) ALL"
+  install -m 440 /dev/stdin "$root/etc/sudoers.d/wheel" <<<$'%wheel ALL=(ALL:ALL) ALL\nDefaults lecture=never'
 
   say "Adding it to the boot menu"
   arch-chroot "$root" /etc/initcpio/post/boot-partition >>"$log"

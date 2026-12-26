@@ -74,7 +74,7 @@ umount -R "$m"; detach
 PYTHONPATH=$here python3 "$here/install.py" start - "$disk" "$out"
 grep -ao "TEST .*" "$out/installed.log" | tr -d '\r'
 has() { if grep -aq "TEST $1" "$out/installed.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
-has "umbriel ok"; has "window ok"; has "root login: L"; has "sudo: root"; has "home: /@home owned by tester"
+has "umbriel ok"; has "window ok"; has "sidebar ok"; has "root login: L"; has "sudo: root"; has "home: /@home owned by tester"
 has "size: 2[34] GB"; has "zone: .*Europe/Paris"; has "kernel copy again: ok, efi free"
 grep -aqE "TEST failed services: *.?$" "$out/installed.log" && echo "ok   no failed services" || { echo "BAD  failed services"; bad=1; }
 exit $bad
