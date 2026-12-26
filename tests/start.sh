@@ -10,6 +10,10 @@ cp --sparse=always "$out/liminal.btrfs" "$work/disk"; truncate -s +2G "$work/dis
 mkdir "$work/m"; mount -o loop "$work/disk" "$work/m"; btrfs filesystem resize max "$work/m" >/dev/null
 root=$work/m; [ -d "$root/@" ] && root=$root/@
 arch-chroot "$root" useradd -m -G wheel,video tester
+# Nobody types a password here, so nothing opens the keyring: tester gets one without a lock.
+keys="$root/home/tester/.local/share/keyrings"; mkdir -p "$keys"
+printf '[keyring]\ndisplay-name=login\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' > "$keys/login.keyring"
+printf login > "$keys/default"; arch-chroot "$root" chown -R tester: /home/tester; chmod 700 "$keys"
 cat > "$root/etc/greetd/config.toml" <<'T'
 [terminal]
 vt = 1
@@ -36,7 +40,7 @@ photo() { echo '{"execute":"screendump","arguments":{"filename":"'"$out/$1.png"'
 heard "notch open"; photo notch | tell
 heard press; photo screen | tell
 { press meta_l+spc; echo; press w a l l p; photo launcher; } | grep . | tell
-for name in strata ardia zen aeri zapfast galaxybuds; do heard "shows $name\|program $name [MN]"; photo "program-$name" | tell; done
+for name in strata ardia zen ytm-rs zapfast galaxybuds; do heard "shows $name\|program $name [MN]"; photo "program-$name" | tell; done
 heard "done"; echo '{"execute":"quit"}' | tell
 wait $machine 2>/dev/null || true
 grep -ao "TEST .*" "$out/boot.log" | tr -d '\r' || echo "TEST: the machine never got that far"
@@ -48,7 +52,7 @@ glass=$(python3 -c 'import sys; from PIL import Image
 print(max(high - low for low, high in Image.open(sys.argv[1]).convert("RGB").crop((437, 194, 456, 218)).getextrema()))' "$out/launcher.png")
 if [ "$glass" -le 12 ]; then echo "ok   clean glass ($glass)"; else echo "BAD  the launcher shows itself in its glass ($glass)"; bad=1; fi
 has() { if grep -aqE "TEST $1" "$out/boot.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
-has "umbriel ok"; has "window ok"; has "sidebar ok"; for name in strata ardia zen aeri zapfast galaxybuds; do has "program $name ok"; done; has "keyring: runs"
+has "umbriel ok"; has "window ok"; has "sidebar ok"; for name in strata ardia zen ytm-rs zapfast galaxybuds; do has "program $name ok"; done; has "keyring: runs"
 ! grep -a "TEST opener.*MISSING" "$out/boot.log" || bad=1
 has "launcher ok"; has "touchpad: readable, keyboard: closed"; has "four fingers: true, short: false"; has "name: Project Liminal"
 has "failed services: *.?$"; has "not owned by root: *.?$"

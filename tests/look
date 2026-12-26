@@ -55,7 +55,7 @@ runuser -u tester -- liminal launcher # close it
 # Every program opens a window. Started as the launcher does, from its own file.
 if [ -f /usr/local/bin/touchpad ]; then
   count() { runuser -u tester -- timeout 2 umbriel subscribe windows 2>/dev/null | head -1 | grep -o '"app_id"' | wc -l; }
-  for name in strata ardia zen aeri zapfast galaxybuds; do
+  for name in strata ardia zen ytm-rs zapfast galaxybuds; do
     file=$(find /usr/share/applications -iname "*$name*.desktop" | sort | head -1)
     [ -n "$file" ] || { say "program $name MISSING"; continue; }
     before=$(count) begin=$SECONDS
@@ -73,7 +73,9 @@ if [ -f /usr/local/bin/touchpad ]; then
 fi
 # A program asks to be administrator. Whoever runs the machine types a wrong password, then the right one.
 if [[ $(passwd -S tester) == "tester P"* ]]; then
-  runuser -u tester -- liminal launcher # close it
+  # Signing in opened the keyring: a program can keep a key in it, and nobody is asked for anything.
+  runuser -u tester -- timeout 10 secret-tool store --label=test liminal test <<<kept
+  say "keyring: $(runuser -u tester -- timeout 10 secret-tool lookup liminal test || echo "closed, $(echo /home/tester/.local/share/keyrings/*)")"
   runuser -u tester -- umbriel msg spawn "sh -c 'pkexec id -un > /tmp/admin'" >/dev/null 2>&1
   admin() { runuser -u tester -- timeout 2 qs -p /usr/share/liminal/shell ipc call admin state 2>/dev/null; }
   for _ in $(seq 20); do [[ $(admin) == *'"open":true'* ]] && break; sleep 0.5; done
