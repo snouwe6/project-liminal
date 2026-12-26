@@ -1,12 +1,28 @@
-arch-install-scripts
+# What is in the system, one reason per group. The live system and the installed one are the same.
+
+# the system
 base
+linux-cachyos
+mkinitcpio
 btrfs-progs
 dosfstools
-efibootmgr
-intel-ucode
-jq
-limine
-linux
-mkinitcpio
+sudo
+cachyos-keyring
+
+# starting from a stick, and installing from it
 mkinitcpio-archiso
+limine
+efibootmgr
+arch-install-scripts
+jq
 terminus-font
+
+# the laptop: only the firmware for what is in it
+linux-firmware-intel
+linux-firmware-cirrus
+linux-firmware-realtek
+sof-firmware
+
+# network
+networkmanager
+wireless-regdb

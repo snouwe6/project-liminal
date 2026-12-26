@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs a command in an Arch Linux container, in this repository, on any Linux with systemd.
+#   sudo build/arch build/build.sh out
+# ARCH_ROOT is its folder; empty, it is filled from Arch's bootstrap archive named in ARCH_BOOTSTRAP.
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd) root=${ARCH_ROOT:-/var/lib/machines/liminal-build}
+[[ $EUID == 0 ]] || { echo "This needs root." >&2; exit 1; }
+# inside [option of systemd-nspawn ...] -- command. The path is said, because NixOS would hand in its own.
+inside() {
+  local options=(); while [[ $1 != -- ]]; do options+=("$1"); shift; done; shift
+  systemd-nspawn -q -D "$root" --register=no --resolv-conf=copy-host --bind="$repo:/w" "${options[@]}" /usr/bin/env PATH=/usr/local/bin:/usr/bin "$@"
+}
+if [[ ! -e $root/ready ]]; then
+  mkdir -p "$root"
+  tar -xpf "${ARCH_BOOTSTRAP:?path of archlinux-bootstrap-x86_64.tar.zst}" -C "$root" --strip-components=1 --numeric-owner
+  # shellcheck disable=SC2016
+  echo 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > "$root/etc/pacman.d/mirrorlist"
+  inside -- bash -euo pipefail -c 'pacman-key --init; pacman-key --populate archlinux
+    pacman -Syu --noconfirm --needed archiso grub erofs-utils python edk2-ovmf qemu-system-x86 qemu-hw-display-virtio-vga qemu-hw-display-virtio-gpu qemu-hw-usb-host'
+  touch "$root/ready"
+fi
+kvm=(); [[ ! -e /dev/kvm ]] || kvm=(--bind=/dev/kvm --property="DeviceAllow=/dev/kvm rw")
+inside "${kvm[@]}" --chdir=/w -- "$@"

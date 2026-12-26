@@ -1,2 +1,1 @@
-install-liminal
-echo; echo 'This is a normal root shell. "install-liminal" starts again, "poweroff" switches off.'
+echo 'Liminal, started from the stick. Nothing is written to a drive.'
