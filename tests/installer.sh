@@ -67,15 +67,18 @@ windows_entry 1234-AB >> "$work/own/limine/limine.conf"
 is "Windows in the menu, from its own boot partition" "$(grep -c '^path: guid(1234-AB):/EFI/Microsoft/Boot/bootmgfw.efi$' "$work/own/limine/limine.conf")" 1
 is "and a menu to add to" "$(menu_file "$work/own")" "$work/own/limine/limine.conf"
 
-# The system in parts. The middle of this one is empty; the drive is full of something old.
-truncate -s 200M "$work/holes"
-for at in 0 199; do printf 'data at %s' $at | dd of="$work/holes" bs=1M seek=$at conv=notrunc status=none; done
+# The system in parts. Part 4 of this one is empty; the drive is full of something old.
+truncate -s 330M "$work/holes"
+for at in 0 199 329; do printf 'data at %s' $at | dd of="$work/holes" bs=1M seek=$at conv=notrunc status=none; done
+# Part 1 begins with a byte that is no letter, part 2 is nothing but a line end: both count.
+printf '\377' | dd of="$work/holes" bs=1M seek=70 conv=notrunc status=none
+printf '\n' | dd of="$work/holes" bs=1M seek=150 conv=notrunc status=none
 "$here/../build/parts.sh" "$work/holes" "$work/system"
-is "empty parts are left out" "$(cd "$work/system" && echo *)" "000.zst 003.zst"
-head -c 210M /dev/zero | tr '\0' x > "$work/drive"
+is "empty parts are left out, and only those" "$(cd "$work/system" && echo *)" "000.zst 001.zst 002.zst 003.zst 005.zst"
+head -c 330M /dev/zero | tr '\0' x > "$work/drive"
 write_parts "$work/system" "$work/drive"
-is "each part is at its place" "$(cmp -n $((64 << 20)) "$work/holes" "$work/drive" && cmp -i $((192 << 20)) -n $((8 << 20)) "$work/holes" "$work/drive" && echo same)" same
-is "what is not used is not written" "$(dd if="$work/drive" bs=1M skip=100 count=1 status=none | tr -d x | wc -c)" 0
+is "each part is at its place" "$(cmp -n $((256 << 20)) "$work/holes" "$work/drive" && cmp -i $((320 << 20)) "$work/holes" "$work/drive" && echo same)" same
+is "what is not used is not written" "$(dd if="$work/drive" bs=1M skip=256 count=64 status=none | tr -d x | wc -c)" 0
 printf damage > "$work/system/003.zst"; (write_parts "$work/system" "$work/drive") 2>/dev/null; is "a damaged part is an error" $? 1
 
 # The computer's own list of what to start.

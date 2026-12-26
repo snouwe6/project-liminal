@@ -9,7 +9,7 @@ image=$(realpath "$1") size=$(stat -Lc %s "$1"); mkdir -p "$2"; cd "$2"
 export image piece=$((64 << 20))
 one() {
   local name; name=$(printf %03d "$1")
-  dd if="$image" bs=$piece skip="$1" count=1 iflag=fullblock status=none | tr -d '\0' | head -c 1 | grep -qa . || return 0
+  (($(dd if="$image" bs=$piece skip="$1" count=1 iflag=fullblock status=none | tr -d '\0' | head -c 1 | wc -c))) || return 0
   dd if="$image" bs=$piece skip="$1" count=1 iflag=fullblock status=none | zstd -q -9 -o "$name.zst"
 }
 export -f one
