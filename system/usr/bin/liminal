@@ -10,6 +10,7 @@ liminal brightness up|down         screen
 liminal play|next|previous         music
 liminal launcher [TEXT]            find and start: programs, windows, settings, sums
 liminal clipboard                  what you copied, to copy it again
+liminal keyboard                   keys on the screen, for fingers
 liminal settings [page]            open or close the settings
 liminal sidebar                    fold or unfold the sidebar
 liminal wifi|sound|bluetooth       open or close a panel beside the sidebar
@@ -45,6 +46,7 @@ case "${1:-help} ${2:-}" in
   "previous "*)      ask media previous ;;
   "launcher "*)      ask launcher toggle "${2:-}" ;;
   "clipboard "*)     ask launcher copies ;;
+  "keyboard "*)      ask keyboard toggle ;;
   "settings ")       ask settings toggle ;;
   "settings "*)      ask settings open "$2" ;;
   "sidebar "*)       ask sidebar toggle ;;

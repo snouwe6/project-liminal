@@ -10,6 +10,7 @@ import "settings/appearance" as Appearance
 import "settings/system" as System
 import "notifications" as Notifications
 import "notch" as Notch
+import "keyboard" as Keyboard
 import "launcher" as Launcher
 import "admin" as Admin
 import Liminal.Wallpaper as Wallpaper
@@ -101,6 +102,17 @@ ShellRoot {
     }
   }
 
+  property var keyboards: []
+  IpcHandler {
+    target: "keyboard"
+    function toggle(): void { Keyboard.State.toggle(); }
+    function state(): bool { return Keyboard.State.opened !== ""; }
+    function place(key: string): string {
+      const here = root.keyboards.find(k => k.open), at = here?.keys.placeOf(key);
+      return here ? Math.round(at.x) + " " + Math.round(at.y + here.glassCorner.y) : "-1 -1";
+    }
+  }
+
   property var launchers: []
   IpcHandler {
     target: "launcher"
@@ -143,6 +155,12 @@ ShellRoot {
         screen: modelData; output: modelData.name
         Component.onCompleted: root.launchers = root.launchers.concat(launcher)
         Component.onDestruction: root.launchers = root.launchers.filter(l => l !== launcher)
+      }
+      Keyboard.Window {
+        id: keyboard
+        screen: modelData
+        Component.onCompleted: root.keyboards = root.keyboards.concat(keyboard)
+        Component.onDestruction: root.keyboards = root.keyboards.filter(k => k !== keyboard)
       }
       Notch.Window {
         id: notch

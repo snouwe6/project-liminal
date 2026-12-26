@@ -9,6 +9,7 @@ Rectangle {
   property bool onWallpaper: true
   property color classicColor: Theme.sidebarBackground
   property bool animateClassicColor: false
+  property alias hold: glass.hold
   readonly property bool cardHovered: cardHover.hovered
   readonly property Region blurRegion: Region {
     item: root

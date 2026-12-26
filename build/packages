@@ -13,7 +13,7 @@ networkmanager bluez bluez-utils wireless-regdb upower power-profiles-daemon bri
 
 # the desktop
 umbriel quickshell greetd greetd-agreety xdg-desktop-portal-gtk qt6-wayland qt6-svg
-networkmanager-qt python-pyqt6 python-gobject wl-clipboard libpulse fprintd
+networkmanager-qt python-pyqt6 python-gobject wl-clipboard wtype libpulse fprintd
 kitty papirus-icon-theme
 noto-fonts noto-fonts-emoji ttf-jetbrains-mono adobe-source-serif-fonts ttf-ibm-plex
 

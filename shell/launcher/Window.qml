@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import "." as Launcher
+import "../keyboard" as Keyboard
 import ".."
 
 // One field in the upper third, results below it once something is typed. It lies over the whole
@@ -20,6 +21,8 @@ PanelWindow {
   WlrLayershell.namespace: "liminal-launcher"
   WlrLayershell.exclusionMode: ExclusionMode.Ignore
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+  // The keyboard on the screen lies below and is no "click beside it".
+  mask: Region { width: root.width; height: root.height - Keyboard.State.height }
   onOpenChanged: if (open) {
     editor.text = Launcher.State.query;
     editor.forceActiveFocus();

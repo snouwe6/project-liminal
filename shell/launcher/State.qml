@@ -49,6 +49,7 @@ Singleton {
     {name: "Sound", run: ["sound"], words: ["audio", "volume", "speaker", "microphone"]},
     {name: "Bluetooth", run: ["bluetooth"], words: ["headphones", "devices"]},
     {name: "Battery", run: ["battery"], words: ["power"]},
+    {name: "Keyboard on the screen", run: ["keyboard"], words: ["touch", "type", "tablet"]},
     {name: "Clipboard", copies: true, words: ["copied", "paste", "history"]},
     {name: "Calendar", run: ["calendar"], words: ["date"]},
     {name: "Notifications", run: ["notifications"], words: ["messages"]},
