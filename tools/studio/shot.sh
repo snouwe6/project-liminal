@@ -27,7 +27,7 @@ scale = 1.3333
 T
 export WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 XDG_CURRENT_DESKTOP=umbriel QT_QPA_PLATFORM=wayland
 eval "$(dbus-launch --sh-syntax)"; trap 'kill $DBUS_SESSION_BUS_PID $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$work"' EXIT
-umbriel >"$out/umbriel.log" 2>&1 &
+umbriel --overrides "$work/overrides.toml" >"$out/umbriel.log" 2>&1 &
 for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && break; sleep 0.1; done
 export WAYLAND_DISPLAY=wayland-0 UMBRIEL_SOCKET=$XDG_RUNTIME_DIR/umbriel-wayland-0.sock
 qs -p "$repo/shell" >"$out/shell.log" 2>&1 &
