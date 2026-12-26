@@ -97,7 +97,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: key
-        run: echo "key=iso-${{ hashFiles('build/iso.sh', 'iso/**', 'installer/**', 'system/etc/pacman.conf', 'system/usr/lib/liminal/drivers') }}-${{ needs.system.outputs.key }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=iso-${{ hashFiles('build/iso.sh', 'build/parts.sh', 'iso/**', 'installer/**', 'system/etc/pacman.conf', 'system/usr/lib/liminal/drivers') }}-${{ needs.system.outputs.key }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: kept
         with: { path: out/liminal.iso, key: '${{ steps.key.outputs.key }}' }

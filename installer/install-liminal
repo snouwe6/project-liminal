@@ -176,11 +176,19 @@ zone() {
 ask() { local answer; read -rp "$(printf '\e[1m%s\e[0m ' "$1")" answer; echo "$answer"; }
 
 # ── Installing ───────────────────────────────────────────────────────────────────────
+write_parts() { # folder partition; each part of 64 MB goes to its place, empty ones are not there
+  local part number
+  for part in "$1"/*.zst; do
+    number=${part##*/}; number=${number%.zst}
+    zstd -dcq "$part" | dd of="$2" bs=4M seek=$((10#$number * 16)) iflag=fullblock oflag=direct conv=notrunc,fsync status=none || return 1
+  done
+}
+
 write_image() { # partition; shows and logs the speed of every second
   local part=$1 size stat=/sys/class/block/${1##*/}/stat start now before=0 pid
-  size=$(stat -c %s "$files/liminal.btrfs")
+  size=$(($(find "$files/system" -name '*.zst' | wc -l) * (64 << 20)))
   start=$(awk '{print $7}' "$stat")
-  dd if="$files/liminal.btrfs" of="$part" bs=4M iflag=fullblock oflag=direct conv=fsync 2>>"$log" & pid=$!
+  write_parts "$files/system" "$part" 2>>"$log" & pid=$!
   while kill -0 $pid 2>/dev/null; do
     sleep 1
     now=$((($(awk '{print $7}' "$stat") - start) * 512))
@@ -251,9 +259,9 @@ main() {
   /lib/ld-linux-x86-64.so.2 --help | grep -q 'x86-64-v3 (supported' ||
     stop "this processor is too old: Liminal needs AVX2, which Intel has had since 2013 and AMD since 2015."
   [[ -d /sys/firmware/efi ]] || stop "this computer was started the old way (BIOS or CSM). Choose UEFI in its settings and start the stick again."
-  [[ -s $files/liminal.btrfs ]] || stop "the system image is not on this stick."
+  [[ -s $files/checksums ]] || stop "the system image is not on this stick."
   # Reads the whole image: finds a damaged stick before anything is erased, and has it in memory for writing.
-  (cd "$files" && sha256sum --quiet -c liminal.btrfs.sha256) >>"$log" 2>&1 & checking=$!
+  (cd "$files" && sha256sum --quiet -c checksums) >>"$log" 2>&1 & checking=$!
 
   clear
   say "\e[1mLiminal\e[0m, a first plain version: Umbriel and a terminal.\n"

@@ -31,6 +31,9 @@ cp "$m/limine/limine.conf" "$work/menu"
 umount "$m"
 mkfs.btrfs -q -L nixos "${loop}p2"; mount "${loop}p2" "$m"; head -c 300M /dev/urandom > "$m/files"; umount "$m"
 head -c 512M /dev/urandom > "${loop}p3" 2>/dev/null || true
+# Full of old data: the installer leaves out the empty parts of the system, and what lies there
+# must never be taken for ours.
+head -c 5G /dev/zero | tr '\0' x | dd of="${loop}p4" bs=4M iflag=fullblock status=none
 python3 - "${loop}p4" <<'T'
 import os, struct, sys
 with open(sys.argv[1], "r+b") as f:  # as much of an Apple partition as others look at
@@ -49,6 +52,7 @@ sums > "$work/before"; detach
 PYTHONPATH=$here python3 "$here/install.py" install "$out/liminal.iso" "$disk" "$out"
 
 attach
+is "every file and table is as it was built" "$(btrfs check --check-data-csum "${loop}p4" >"$out/check.log" 2>&1; echo $?)" 0
 is "partition table, btrfs, Windows and boot files untouched" "$(sums)" "$(<"$work/before")"
 mount "${loop}p1" "$m"
 is "old menu unchanged in front" "$(head -c "$(stat -c %s "$work/menu")" "$m/limine/limine.conf")" "$(<"$work/menu")"

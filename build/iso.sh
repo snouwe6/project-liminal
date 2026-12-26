@@ -16,10 +16,13 @@ date -u +%Y.%m.%d > "$work/profile/version"
 
 # mkarchiso packs its folder "iso" as it is, so the system lies beside the live system
 # instead of inside it, where it would be compressed a second time (from Omarchy).
-ln "$out/liminal.btrfs" "$out/boot-size" "$work/iso/liminal/"
+ln "$out/boot-size" "$work/iso/liminal/"
+"$repo/build/parts.sh" "$out/liminal.btrfs" "$work/iso/liminal/system"
 cp -r "$out/drivers" "$work/iso/liminal/"
-(cd "$out" && sha256sum liminal.btrfs drivers/drivers.db drivers/pacman.conf) > "$work/iso/liminal/liminal.btrfs.sha256"
+(cd "$work/iso/liminal" && sha256sum system/*.zst drivers/drivers.db drivers/pacman.conf) > "$work/checksums"
+mv "$work/checksums" "$work/iso/liminal/"
 
 mkarchiso -w "$work" -o "$work/done" "$work/profile"
 mv "$work"/done/*.iso "$out/liminal.iso"
+echo "system      $(du -sm "$work/iso/liminal/system" | cut -f1) MB in $(find "$work/iso/liminal/system" -name '*.zst' | wc -l) parts, without the empty ones" | tee -a "$out/size.txt"
 echo "iso         $(($(stat -c %s "$out/liminal.iso") >> 20)) MB" | tee -a "$out/size.txt"
