@@ -18,6 +18,7 @@ liminal say TEXT [DETAIL]          let the notch say something: "Built", or "Cop
 liminal notch                      open or close the notch
 liminal notch glass|black|interface  what it is made of
 liminal glass clear|frosted        what the panes are made of
+liminal awake [on|off]             stay awake: no lock, dark screen or sleep by itself
 liminal lock                       lock the screen
 liminal update                     bring everything up to date
 liminal undo                       go back to before the last update
@@ -53,6 +54,9 @@ case "${1:-help} ${2:-}" in
   "notch ")          ask notch toggle ;;
   "notch glass" | "notch black" | "notch interface") ask notch look "$2" ;;
   "glass clear" | "glass frosted") ask glass choose "$2" ;;
+  "awake ")          ask awake toggle ;;
+  "awake on")        ask awake choose true ;;
+  "awake off")       ask awake choose false ;;
   "lock "*)          exec loginctl lock-session ;;
   "update "*)        exec /usr/lib/liminal/update ;;
   "undo "*)          undo ;;

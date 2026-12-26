@@ -111,6 +111,7 @@ PanelWindow {
     id: cardBlur
     regions: [timeCard.blurRegion, workspacesCard.blurRegion, mediaCard.blurRegion,
       notificationCard.blurRegion, installsCard.blurRegion, controls.blurRegion,
+      ...(awakeCard.visible ? [awakeCard.blurRegion] : []),
       wifiPanel.blurRegion, audioPanel.blurRegion, bluetoothPanel.blurRegion]
   }
   // Keep compositor resizes out of the card animation; only the input area shrinks.
@@ -250,6 +251,11 @@ PanelWindow {
       width: root.cardWidth
       outputName: root.screen.name
       collapsed: root.collapseProgress > 0.5
+    }
+    AwakeCard {
+      id: awakeCard
+      width: root.cardWidth
+      collapseProgress: root.collapseProgress
     }
     BottomControls {
       id: controls

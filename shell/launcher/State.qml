@@ -4,6 +4,7 @@ import QtCore
 import Quickshell
 import Quickshell.Io
 import ".."
+import "../settings/system" as System
 import "search.js" as Search
 
 // The launcher: what was typed, what fits it, and what happens on Enter.
@@ -51,6 +52,7 @@ Singleton {
     {name: "Clipboard", copies: true, words: ["copied", "paste", "history"]},
     {name: "Calendar", run: ["calendar"], words: ["date"]},
     {name: "Notifications", run: ["notifications"], words: ["messages"]},
+    {name: System.Idle.awake ? "Allow sleep" : "Stay awake", id: "liminal:awake", run: ["awake"], words: ["caffeine", "sleep", "idle"]},
     {name: "Lock", session: "lock"},
     {name: "Sleep", session: "suspend", words: ["suspend"]},
     {name: "Restart", session: "reboot", ask: "restart", words: ["reboot"]},

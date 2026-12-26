@@ -67,6 +67,13 @@ ShellRoot {
     function state(): string { return Theme.glass; }
   }
 
+  IpcHandler {
+    target: "awake"
+    function toggle(): void { System.Idle.awake = !System.Idle.awake; }
+    function choose(on: bool): void { System.Idle.awake = on; }
+    function state(): bool { return System.Idle.awake; }
+  }
+
   signal panelRequested(string name)
   IpcHandler {
     target: "panel"

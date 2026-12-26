@@ -12,7 +12,9 @@ Singleton {
   readonly property var options: choices.map(seconds => ({label: label(seconds), value: String(seconds)}))
   property var timeouts: ({pluggedIn: defaults, battery: defaults})
   readonly property string source: UPower.onBattery ? "battery" : "pluggedIn"
-  readonly property var current: timeouts[source]
+  // Not kept on the drive: it must not be on by surprise after a restart.
+  property bool awake: false
+  readonly property var current: awake ? defaults : timeouts[source]
 
   function label(seconds) {
     if (!seconds) return "Never";
