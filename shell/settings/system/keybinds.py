@@ -22,6 +22,7 @@ NAMES = {
     'Programs': {
         'spawn liminal launcher': 'Search and start',
         'spawn kitty --single-instance': 'Terminal', 'scratchpad-toggle terminal': 'Terminal from above',
+        'spawn strata': 'Files', 'spawn ardia': 'Browser',
         'spawn liminal settings': 'Settings', 'spawn liminal sidebar': 'Fold the sidebar', 'spawn liminal notch': 'Open the notch',
         'spawn liminal lock': 'Lock the screen', 'cheatsheet-toggle': 'Show all shortcuts',
     },

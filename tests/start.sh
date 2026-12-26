@@ -21,7 +21,7 @@ T
 umount "$work/m"
 
 kvm=(); [ -w /dev/kvm ] && kvm=(-enable-kvm -cpu host)
-qemu-system-x86_64 "${kvm[@]}" -m 3072 -smp 2 -kernel "$out/kernel" -initrd "$out/initramfs" \
+qemu-system-x86_64 "${kvm[@]}" -m 4096 -smp 2 -kernel "$out/kernel" -initrd "$out/initramfs" \
   -append "root=/dev/vda rootflags=subvol=@ rw console=ttyS0 systemd.show_status=1" \
   -drive file="$work/disk",format=raw,if=virtio -device virtio-vga -display none \
   -serial file:"$out/boot.log" -qmp unix:"$work/qmp",server,nowait -no-reboot &
@@ -36,6 +36,7 @@ photo() { echo '{"execute":"screendump","arguments":{"filename":"'"$out/$1.png"'
 heard "notch open"; photo notch | tell
 heard press; photo screen | tell
 { press meta_l+spc; echo; press w a l l p; photo launcher; } | grep . | tell
+for name in strata ardia zen aeri zapfast galaxybuds; do heard "shows $name\|program $name [MN]"; photo "program-$name" | tell; done
 heard "done"; echo '{"execute":"quit"}' | tell
 wait $machine 2>/dev/null || true
 grep -ao "TEST .*" "$out/boot.log" | tr -d '\r' || echo "TEST: the machine never got that far"
@@ -47,7 +48,9 @@ glass=$(python3 -c 'import sys; from PIL import Image
 print(max(high - low for low, high in Image.open(sys.argv[1]).convert("RGB").crop((437, 194, 456, 218)).getextrema()))' "$out/launcher.png")
 if [ "$glass" -le 12 ]; then echo "ok   clean glass ($glass)"; else echo "BAD  the launcher shows itself in its glass ($glass)"; bad=1; fi
 has() { if grep -aqE "TEST $1" "$out/boot.log"; then echo "ok   $1"; else echo "BAD  $1"; bad=1; fi; }
-has "umbriel ok"; has "window ok"; has "sidebar ok"; has "launcher ok"; has "touchpad: readable, keyboard: closed"; has "four fingers: true, short: false"; has "name: Project Liminal"
+has "umbriel ok"; has "window ok"; has "sidebar ok"; for name in strata ardia zen aeri zapfast galaxybuds; do has "program $name ok"; done; has "keyring: runs"
+! grep -a "TEST opener.*MISSING" "$out/boot.log" || bad=1
+has "launcher ok"; has "touchpad: readable, keyboard: closed"; has "four fingers: true, short: false"; has "name: Project Liminal"
 has "failed services: *.?$"; has "not owned by root: *.?$"
 has "tuning: swappiness 180, swap zram0, scheduler lavd, drive kyber, large pages madvise, network bbr"
 has "desktop protected: 1073741824 bytes, umbriel in session.slice"

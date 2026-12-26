@@ -45,13 +45,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: key
-        run: echo "key=packages-${{ hashFiles('build/recipes.sh', 'build/recipes/**') }}-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+        run: echo "key=packages-${{ hashFiles('build/recipes.sh', 'build/programs', 'build/recipes/**') }}-$(date +%G-%V)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: kept
         with: { path: out/packages, key: '${{ steps.key.outputs.key }}' }
       - name: Build
         if: steps.kept.outputs.cache-hit != 'true'
-        run: $arch "$prepare; time build/recipes.sh out"
+        run: $arch "$prepare git; time build/recipes.sh out"
 
   system:
     needs: packages

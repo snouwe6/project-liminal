@@ -23,6 +23,13 @@ pretend checkupdates 'exit 2'; person y; is "nothing new: asks nothing" "$(cat "
 pretend checkupdates 'exit 1'; person y; is "offline: says so" "$? $(grep -ci 'internet' "$work/says")" "1 1"
 is "offline: asks nothing" "$(cat "$DID")" ""
 
+# Programs from the AUR come after the system, with a question of their own.
+pretend checkupdates 'echo "bash 5.3-1 -> 5.3-2"'
+pretend paru 'case "$1" in -Qua) echo "strata-bin 1.5.0-1 -> 1.6.0-1" ;; *) echo "paru $1" >> "$DID" ;; esac'
+person $'y\ny'; is "the AUR comes second" "$(xargs < "$DID")" "asked paru -Sua"
+person $'y\nn'; is "and may wait" "$(xargs < "$DID")" "asked"
+pretend checkupdates 'exit 2'; person y; is "or comes alone" "$(xargs < "$DID")" "paru -Sua"
+
 # Root's half.
 pretend before 'echo "before $*" >> "$DID"; exit ${KEEP_SAYS:-0}'
 pretend pacman 'echo "pacman $1" >> "$DID"; case "$1" in -Suw) exit ${LOAD_SAYS:-0} ;; -Su) exit ${UPDATE_SAYS:-0} ;; esac'

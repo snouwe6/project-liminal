@@ -9,9 +9,19 @@ report() {
   qs -p "${LIMINAL_SHELL:-/usr/share/liminal/shell}" ipc call updates refresh >/dev/null 2>&1 || true # without a desktop too
 }
 
+# Programs from the AUR are recipes other people write: paru shows what changed in them.
+from_aur() {
+  local more answer
+  more=$(paru -Qua --color never 2>/dev/null) || return 0
+  [[ -n $more ]] || return 0
+  echo; echo "${bold}From the AUR${off}"; sed 's/^/  /' <<<"$more"
+  read -rp "${bold}Update these too?${off} [Y/n] " answer || return 0
+  [[ ! $answer =~ ^([yY]|$) ]] || paru -Sua
+}
+
 echo "${dim}Looking for updates ...${off}"
 code=0; new=$(checkupdates --nocolor 2>/dev/null) || code=$?
-((code != 2)) || { echo "Everything is up to date."; exit 0; }
+((code != 2)) || { echo "The system is up to date."; from_aur; exit 0; }
 ((code == 0)) || { echo "Could not ask. Is there an internet connection?"; exit 1; }
 
 # What people notice comes with its version, the rest by name.
@@ -37,6 +47,7 @@ result=complete
 [[ -e /usr/lib/modules/$(uname -r)/vmlinuz ]] || result=restart
 [[ $(readlink "/proc/$(pgrep -xo umbriel || echo self)/exe") != *"(deleted)" ]] || result=restart
 trap - EXIT; report $result
+from_aur
 echo; echo "${bold}Updated.${off}$([[ $result != restart ]] || echo ' Restart when it suits you, then the new parts run.')"
 echo "${dim}Something wrong? \"liminal undo\", or \"Liminal, before the last update\" in the boot menu.${off}"
 

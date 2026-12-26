@@ -123,6 +123,8 @@ copy_to_clipboard = true
 
 # ── Keys, as on a Mac: Super is Cmd ──────────────────────────────────────────
 [keybinds]
+"Mod+Shift+F" = { action = "spawn strata", repeat = false }
+"Mod+Shift+B" = { action = "spawn ardia", repeat = false }
 "Mod+Space" = { action = "spawn liminal launcher", repeat = false }
 "Mod+Return" = { action = "spawn kitty --single-instance", repeat = false }
 "Mod+D" = { action = "scratchpad-toggle terminal", repeat = false }

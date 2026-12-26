@@ -17,6 +17,9 @@ networkmanager-qt python-pyqt6 python-gobject wl-clipboard libpulse fprintd
 kitty papirus-icon-theme
 noto-fonts noto-fonts-emoji ttf-jetbrains-mono adobe-source-serif-fonts ttf-ibm-plex
 
+# programs; those from the AUR are in build/programs. The keyring keeps their passwords
+zen-browser-bin scrcpy android-tools gvfs gnome-keyring
+
 # speed: compressed memory, and a scheduler that keeps the desktop on the right cores when
 # everything is busy (scx_lavd, made for handhelds and laptops; set in etc/scx_loader)
 zram-generator scx-scheds scx-tools

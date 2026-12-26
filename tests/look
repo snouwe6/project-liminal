@@ -51,5 +51,25 @@ for _ in $(seq 30); do
 done
 [[ $found == *'"open":true'*'"title":"Wallpaper"'* ]] && say "launcher ok" || say "launcher MISSING: $found"
 sleep 3
+runuser -u tester -- liminal launcher # close it
+# Every program opens a window. Started as the launcher does, from its own file.
+if [ -f /usr/local/bin/touchpad ]; then
+  count() { runuser -u tester -- timeout 2 umbriel subscribe windows 2>/dev/null | head -1 | grep -o '"app_id"' | wc -l; }
+  for name in strata ardia zen aeri zapfast galaxybuds; do
+    file=$(find /usr/share/applications -iname "*$name*.desktop" | sort | head -1)
+    [ -n "$file" ] || { say "program $name MISSING"; continue; }
+    before=$(count) begin=$SECONDS
+    line=$(sed -n 's/^Exec=//p' "$file" | head -1 | sed 's/ *%[a-zA-Z]//g')
+    runuser -u tester -- umbriel msg spawn "$line" >/dev/null 2>&1
+    until [ "$(count)" -gt "$before" ] || ((SECONDS - begin > 45)); do sleep 1; done
+    if [ "$(count)" -gt "$before" ]; then say "program $name ok after $((SECONDS - begin)) s"; sleep 4; say "shows $name"; sleep 3
+      runuser -u tester -- umbriel msg window-close >/dev/null 2>&1; sleep 2
+    else say "program $name NO WINDOW: $line"; fi
+  done
+  for opener in $(sed -n 's/.*=//p' /etc/xdg/mimeapps.list | sort -u); do
+    [ -e "/usr/share/applications/$opener" ] && say "opener $opener ok" || say "opener $opener MISSING: $(ls /usr/share/applications | tr '\n' ' ')"
+  done
+  say "keyring: $(pgrep -u tester -x gnome-keyring-d >/dev/null && echo runs || echo missing)"
+fi
 [ -f /usr/local/bin/look-last ] && . /usr/local/bin/look-last
 say "done"

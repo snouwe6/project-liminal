@@ -1,0 +1,8 @@
+# Programs from the AUR that are in the image: name, and the exact state of its recipe that was
+# read before it came in here. Each recipe fetches one fixed version and checks its checksum.
+# A newer one: read the difference, then change the number.
+ardia-bin             22bc63af012aa8927116c259945b6a85b009666f  # browser
+strata-bin            0c64baefdc96d5bf9dbdce9340397c994b7dbfb8  # files
+ytm-rs-bin            5cbe7de44f61d3423e1b1466995adde18697e746  # Aeri: YouTube Music
+zapfast-bin           f3e20f623869fa62ee66792b473c7514e6852c09  # WhatsApp
+galaxybudsclient-bin  f403a95361c3882d54d4a99d7540430ed79b2ba5  # Galaxy Buds

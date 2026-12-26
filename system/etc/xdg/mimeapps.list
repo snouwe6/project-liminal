@@ -1,0 +1,6 @@
+# What opens what, until you choose otherwise.
+[Default Applications]
+inode/directory=io.github.lgse.Strata.desktop
+x-scheme-handler/http=ardia.desktop
+x-scheme-handler/https=ardia.desktop
+text/html=ardia.desktop
