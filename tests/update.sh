@@ -38,6 +38,7 @@ root() { : > "$DID"; INHIBITED=1 LIB=$work/bin bash "$lib/update-system" </dev/n
 root; is "load, remember, then change" "$(xargs < "$DID")" "pacman -Sy pacman -Suw before keep pacman -Su"
 is "finished leaves no mark" "$(ls "$STATE")" ""
 LOAD_SAYS=1 root; is "a broken download changes nothing" "$(xargs < "$DID")" "pacman -Sy pacman -Suw"
+is "and says so" "$(grep -c "Nothing was changed" "$work/says")" 1
 KEEP_SAYS=1 root; is "no way back, no update" "$(xargs < "$DID")" "pacman -Sy pacman -Suw before keep"
 UPDATE_SAYS=1 root; is "a half update is marked" "$(ls "$STATE")" "update-unfinished"
 root; is "and never becomes the way back" "$(xargs < "$DID")" "pacman -Sy pacman -Suw pacman -Su"

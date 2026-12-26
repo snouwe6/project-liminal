@@ -20,7 +20,7 @@ fi
 
 say "Downloading"
 pacman -Sy --noconfirm --needed archlinux-keyring cachyos-keyring # or new packages may look forged
-pacman -Suw --noconfirm
+pacman -Suw --noconfirm || stop "Not everything could be downloaded. Nothing was changed. The servers may be in the middle of an update themselves: try again in some minutes."
 
 # After an update that stopped halfway, the system before it stays the way back.
 if [[ ! -e $unfinished ]]; then

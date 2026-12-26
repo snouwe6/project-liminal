@@ -15,7 +15,12 @@ pacman-key --add "$repo/build/keys/cachyos.asc"
 pacman-key --lsign-key "$(<"$repo/build/keys/cachyos.fingerprint")"
 
 mapfile -t packages < <(sed 's/#.*//' "$repo/build/packages" | tr -s ' ' '\n' | grep .)
-pacstrap -C "$repo/system/etc/pacman.conf" -G -M "$root" "${packages[@]}"
+# While CachyOS publishes, its servers name packages they don't all have yet: wait and go on.
+for try in 1 2 3 4; do
+  pacstrap -C "$repo/system/etc/pacman.conf" -G -M "$root" "${packages[@]}" && break
+  ((try < 4)) || exit 1
+  echo "Try $try failed, again in 3 minutes"; sleep 180
+done
 # Our own packages, from build/recipes.sh, over the ones of the same name.
 pacman --root "$root" --config "$repo/system/etc/pacman.conf" -U --noconfirm "$out"/packages/*.pkg.tar.zst
 # --remove-destination: where a package put a link, as for os-release, our file replaces it.
