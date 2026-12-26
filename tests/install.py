@@ -61,7 +61,7 @@ else:
         m.expect("TEST sign-in", 240)
         time.sleep(3)
         m.photo(f"{out}/sign-in.png")
-        m.press("tester\n"); time.sleep(2); m.press("zebra71\n")
+        m.press("zebra71\n")
         m.expect("TEST press", 240)
         m.command("send-key", keys=[{"type": "qcode", "data": key} for key in ("meta_l", "spc")])
         time.sleep(1)
@@ -71,6 +71,9 @@ else:
         m.press("wrong1\n"); m.expect("TEST admin refuses", 40)
         m.photo(f"{out}/admin.png")
         m.press("zebra71\n"); m.expect("TEST admin: ", 40)
+        m.expect("TEST lock closed", 40); time.sleep(2)
+        m.photo(f"{out}/lock.png")
+        m.press("zebra71\n"); m.expect("TEST lock open", 40)
         m.expect("TEST done", 120)
         m.photo(f"{out}/installed.png")
     finally:

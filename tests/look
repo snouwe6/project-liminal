@@ -3,6 +3,10 @@
 export XDG_RUNTIME_DIR=/run/user/1000
 say() { echo "TEST $*" > /dev/ttyS0; }
 for _ in $(seq 60); do systemctl -q is-active greetd && break; sleep 1; done
+if grep -q liminal/sign-in /etc/greetd/config.toml; then
+  for _ in $(seq 60); do ls /run/user/*/sign-in-shown >/dev/null 2>&1 && break; pgrep -x agreety >/dev/null && break; sleep 0.5; done
+  pgrep -x agreety >/dev/null && say "sign-in as text: $(journalctl -b -t liminal-sign-in -o cat | tail -5 | tr '\n' ' ')" || say "sign-in drawn"
+fi
 say "sign-in"
 for _ in $(seq 90); do
   for s in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do [ -S "$s" ] && export WAYLAND_DISPLAY=${s##*/}; done
@@ -82,7 +86,13 @@ if [[ $(passwd -S tester) == "tester P"* ]]; then
   say "admin asks: $(admin)"
   for _ in $(seq 40); do [[ $(admin) == *'"again":true'* ]] && { say "admin refuses a wrong one"; break; }; sleep 0.5; done
   for _ in $(seq 40); do [ -s /tmp/admin ] && break; sleep 0.5; done
+  locked() { runuser -u tester -- timeout 2 qs -p /usr/share/liminal/shell/lockscreen ipc call lockscreen "$1" 2>/dev/null; }
   say "admin: $(cat /tmp/admin), window $(admin | grep -o '"open":[a-z]*')"
+  runuser -u tester -- umbriel msg spawn "liminal lock" >/dev/null 2>&1
+  for _ in $(seq 40); do [ "$(locked isSecure)" = true ] && break; sleep 0.5; done
+  say "lock closed: $(locked isSecure)"
+  for _ in $(seq 40); do [ "$(locked isLocked)" = false ] && break; sleep 0.5; done
+  say "lock open: $(locked isLocked)"
 fi
 [ -f /usr/local/bin/look-last ] && . /usr/local/bin/look-last
 say "done"

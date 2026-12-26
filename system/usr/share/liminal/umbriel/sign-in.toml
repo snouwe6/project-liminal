@@ -1,0 +1,6 @@
+# Umbriel under the sign-in screen: only that, and no shortcuts. The keyboard is the system's.
+[general]
+xwayland = false
+[input.touchpad]
+tap = true
+natural_scroll = true

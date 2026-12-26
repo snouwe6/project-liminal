@@ -45,6 +45,5 @@ or Liminal disappears from the menu.
 ## Not there yet
 
 - **On a drive that hangs on a cable: do not unplug it while the system runs.** Surviving that comes later.
-- A drawn sign-in screen.
 - `liminal update` brings new versions of all packages, but not yet of Liminal's own desktop: for that, install again.
 - Tested in virtual machines only, not on a real computer yet, and not from a Ventoy stick.

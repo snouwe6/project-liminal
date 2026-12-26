@@ -1,7 +1,7 @@
-# Until there is a login screen: ask in the text console, then start the desktop.
+# The sign-in screen. If it can't be drawn, the same question comes as plain text.
 [terminal]
 vt = 1
 
 [default_session]
-command = "agreety --cmd start-umbriel"
+command = "/usr/lib/liminal/sign-in"
 user = "greeter"

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# The sign-in screen, run by greetd: Umbriel with nothing in it but shell/lockscreen/sign-in.qml.
+# When it can't be drawn, or breaks, the plain text question comes instead: nobody is locked out.
+run=$XDG_RUNTIME_DIR
+rm -f "$run"/sign-in-{shown,done}
+# This user has no home to keep things in.
+export XDG_CACHE_HOME=$run/cache XDG_STATE_HOME=$run/state XDG_CONFIG_HOME=$run/config
+systemd-cat -t liminal-sign-in -- dbus-run-session -- umbriel -c /usr/share/liminal/umbriel/sign-in.toml \
+  -s "qs -p /usr/share/liminal/shell/lockscreen/sign-in.qml && touch $run/sign-in-done; umbriel msg session-quit skip-confirmation" </dev/null &
+screen=$!
+for ((i = 0; i < ${LIMINAL_WAIT:-20} * 10; i++)); do
+  [ ! -e "$run/sign-in-shown" ] || break
+  kill -0 $screen 2>/dev/null || break
+  sleep 0.1
+done
+[ -e "$run/sign-in-shown" ] || kill $screen 2>/dev/null
+wait $screen
+[ -e "$run/sign-in-done" ] || exec agreety --cmd start-umbriel
