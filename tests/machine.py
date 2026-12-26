@@ -189,7 +189,7 @@ class Machine:
         return sum(max(dots[i:i + 3]) - min(dots[i:i + 3]) > much for y in range(box[1], box[3])
                    for i in range(3 * (y * wide + box[0]), 3 * (y * wide + box[2]), 3))
 
-    def dark_box(self, top=80, dark=40):
+    def dark_box(self, top=36, dark=40):
         """Left, top, right and bottom of what is dark on a light screen, below the notch."""
         wide, tall, dots = self._screen()
         rows = [y for y in range(top, tall) if sum(v < dark for v in dots[3 * y * wide:3 * (y + 1) * wide:3]) > 200]

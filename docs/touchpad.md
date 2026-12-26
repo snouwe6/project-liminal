@@ -1,6 +1,6 @@
 # The touchpad carries the system
 
-**A proposal, not built yet.** It comes after the notch's first part ([notch.md](notch.md)).
+Round 1 is built and works in a virtual machine; the rest is a proposal. It comes after the notch's first part ([notch.md](notch.md)).
 
 One sentence is the whole language:
 
@@ -38,16 +38,18 @@ through the gaps. While the row moves, the light on its edge moves with it; when
 | Four up and down belong to Overview and are free without it; pinching with three belongs to Zoom | `overvieweffect.cpp:36`, `zoom.cpp:76` |
 | A gesture is reported over 200 units and not beyond: one swipe, at most one step | `gestures.h:54` |
 | A plain KWin script gets the fingers' progress, and can move a row of windows with it | [Karousel](https://github.com/peterfajdiga/karousel), GPL-3.0, `main.qml`, `Desktop.ts` |
+| Once a program draws itself anew, KWin pulls its window back until 100 points are on the screen; the row puts it back | `xdgshellwindow.cpp`, `handleRoleCommit` |
+| 21 mm of finger are one window, and a new place comes every 13 to 17 ms, without a graphics chip | measured, 26 December 2026 |
 | Omarchy uses three fingers for places and four for the window as well, and offers a scrolling row | its manual, `35-keyboard-mouse-trackpad.md`; `DockWindow.qml:1018` |
 
 ## Not known yet
 
-1. Does a script move real windows smoothly under the fingers? Karousel leaves this off by default.
+1. How the row feels on the laptop's own touchpad. In the virtual machine it moves evenly.
 2. How does the notch hear of three fingers fast enough to follow them? They are KWin's, and the notch is a program of its own.
 3. Does the laptop's touchpad report four fingers?
 4. Two screens, and the laptop folded into a tablet.
 
-Each is tried small before anything is built on it. The test machine has no touchpad yet; it gets one made by the kernel's `uinput`.
+Each is tried small before anything is built on it. The test machine's touchpad is made by the kernel (`tests/pad.py`).
 
 ## Order
 

@@ -1,0 +1,5 @@
+# Meta+Left and Meta+Right walk along the row of windows instead of tiling. KDE reads this file only in
+# a home, not in /etc/xdg (bugs.kde.org/456958).
+[kwin]
+Window Quick Tile Left=none,Meta+Left,Quick Tile Window to the Left
+Window Quick Tile Right=none,Meta+Right,Quick Tile Window to the Right

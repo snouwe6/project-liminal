@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "liminal-row",
+        "Name": "One row of windows",
+        "Description": "Windows stand side by side; three fingers pull the row along",
+        "License": "GPL-3.0-or-later",
+        "Version": "1"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

@@ -21,7 +21,7 @@ def run(m, ask, check, picture):
 
     start("kwi"); time.sleep(3); m.press("ls /\n"); time.sleep(1); picture("kwi")
     # The names of folders come in blue unless the terminal has our colours.
-    check("the terminal has no blue", m.coloured((145, 125, 980, 145)), 0); ask("pkill -x kwi")
+    check("the terminal has no blue", m.coloured((130, 95, 1100, 116)), 0); ask("pkill -x kwi")
     start("systemsettings"); time.sleep(6); picture("settings"); ask("pkill -x systemsettings")
     # Qt reads a short font line on an older scale, and all words came out black.
     ask("echo 'import QtQuick; Item { Component.onCompleted: { console.log(Qt.application.font.family, Qt.application.font.weight); Qt.quit() } }' > /tmp/font.qml")

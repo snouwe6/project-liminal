@@ -31,6 +31,10 @@ Taken from others, with thanks:
     The look of programs and window frames. build/darkly.sh builds it from its source, without
     its effect inside KWin and with build/darkly-corners.patch.
 
+  Karousel, GPL-3.0, Copyright (c) Peter Fajdiga
+    The row of windows (iso/airootfs/usr/share/kwin/scripts/liminal-row): that a script of KWin can
+    pull one along with three fingers, which windows belong in it, and the traps on the way.
+
   archiso, GPL-3.0-or-later
     iso/ follows its "baseline" profile.
 

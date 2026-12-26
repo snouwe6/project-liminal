@@ -1,7 +1,7 @@
 """Starts the ISO and checks the live system from its serial line: boot.py OUT
    The pictures in OUT show its screen: look at them, no check here sees what they look like."""
 import json, sys, time
-import look, pages
+import look, pages, row
 from machine import Machine
 
 out, bad = sys.argv[1], 0
@@ -133,7 +133,8 @@ try:
     m.press_key("esc"); ask("systemctl --user -M guest@ stop white; pkill -x kwi"); time.sleep(1)
     look.run(m, ask, check, lambda name: m.photo(f"{out}/{name}.png"))
     pages.run(m, ask, shell, check, lambda name: m.photo(f"{out}/{name}.png"))
-    ask("pkill -x dolphin")
+    ask("pkill -x dolphin"); time.sleep(1)
+    row.run(m, ask, check, lambda name: m.photo(f"{out}/{name}.png"))
     check("volume keys have an owner", ask("busctl --user -M guest@ call org.kde.kglobalaccel /component/kmix org.kde.kglobalaccel.Component shortcutNames | grep -o increase_volume | head -1"), "increase_volume")
     print("memory of the shell:", ask("p=$(systemctl --user -M guest@ show -P MainPID liminal-shell); awk '/^Pss:/ {print int($2 / 1024)}' /proc/$p/smaps_rollup"), "MB")
     print("its processor time over 10 s at rest:", ask("p=$(systemctl --user -M guest@ show -P MainPID liminal-shell); t() { awk '{print $14 + $15}' /proc/$p/stat; }; a=$(t); sleep 10; echo $(( ($(t) - a) * 10 ))"), "ms")

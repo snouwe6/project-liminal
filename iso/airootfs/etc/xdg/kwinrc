@@ -5,3 +5,13 @@ InputMethod=/usr/share/applications/org.kde.plasma.keyboard.desktop
 [org.kde.kdecoration2]
 library=org.kde.darkly
 theme=Darkly
+
+# One row of windows, in /usr/share/kwin/scripts/liminal-row. What does not fit into it opens in the
+# middle, and dragging a window to an edge of the screen must not tile it.
+[Plugins]
+liminal-rowEnabled=true
+
+[Windows]
+Placement=Centered
+ElectricBorderTiling=false
+ElectricBorderMaximize=false
