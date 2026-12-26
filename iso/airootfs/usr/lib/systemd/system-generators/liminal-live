@@ -1,0 +1,13 @@
+#!/bin/sh
+# Only when started from the stick: a guest at the desktop, and root signed in on the text consoles
+# (Ctrl + Alt + F3), for repairs. Made anew at every start, in memory, so an installed system, which
+# is a copy of the same files, has nothing that would have to be taken out.
+case " $(cat /proc/cmdline)" in *" archisobasedir="*) ;; *) exit 0 ;; esac
+for unit in getty@ serial-getty@; do
+  mkdir -p "$1/$unit.service.d"
+  # shellcheck disable=SC2016 # systemd fills in TERM
+  printf '[Service]\nExecStart=\nExecStart=-/usr/bin/agetty --noreset --noclear --keep-baud --autologin root %s - ${TERM}\n' \
+    "$([ $unit = getty@ ] || echo 115200)" > "$1/$unit.service.d/live.conf"
+done
+mkdir -p "$1/graphical.target.wants"
+ln -s /usr/lib/systemd/system/liminal-live.service "$1/graphical.target.wants/"

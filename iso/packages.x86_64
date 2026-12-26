@@ -26,3 +26,35 @@ sof-firmware
 # network
 networkmanager
 wireless-regdb
+
+# the laptop's graphics, sound, Bluetooth, power and turning screen
+mesa
+vulkan-intel
+intel-media-driver
+pipewire
+pipewire-alsa
+pipewire-pulse
+wireplumber
+rtkit
+bluez
+bluez-utils
+power-profiles-daemon
+iio-sensor-proxy
+
+# the desktop: KWin, and the parts of Plasma that work out of sight
+plasma-desktop
+plasma-login-manager
+kscreen
+plasma-nm
+plasma-pa
+bluedevil
+xdg-desktop-portal-kde
+qt6-wayland
+quickshell
+noto-fonts
+noto-fonts-emoji
+
+# programs: terminal, files, browser
+kitty
+dolphin
+zen-browser-bin

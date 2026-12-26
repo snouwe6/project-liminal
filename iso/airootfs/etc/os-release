@@ -1,0 +1,7 @@
+NAME="Project Liminal"
+PRETTY_NAME="Project Liminal"
+ID=liminal
+ID_LIKE=arch
+BUILD_ID=rolling
+HOME_URL="https://github.com/snouwe6/project-liminal"
+LOGO=archlinux-logo

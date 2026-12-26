@@ -11,5 +11,7 @@ buildmodes=('iso')
 bootmodes=('uefi.grub')
 pacman_conf="airootfs/etc/pacman.conf" # the system's own: it is built from where it updates from
 airootfs_image_type="erofs"
-airootfs_image_tool_options=("-zzstd,level=${PACK:-12}") # PACK=1 while trying things: bigger, and much sooner done
-file_permissions=(["/etc/shadow"]="0:0:400" ["/root"]="0:0:750")
+# Measured on Qt and the icons, 177 MB: level 3 takes 2.5 s for 59 MB, level 12 takes 26 s or more for 54 to 56 MB.
+airootfs_image_tool_options=('-zzstd,level=3' '-C65536')
+file_permissions=(["/etc/shadow"]="0:0:400" ["/root"]="0:0:750"
+  ["/usr/lib/liminal/live"]="0:0:755" ["/usr/lib/systemd/system-generators/liminal-live"]="0:0:755")

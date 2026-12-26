@@ -1,0 +1,10 @@
+[Unit]
+Description=A guest for the system on the stick
+# Started by system-generators/liminal-live, and never from a drive.
+ConditionKernelCommandLine=archisobasedir
+Before=display-manager.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/liminal/live

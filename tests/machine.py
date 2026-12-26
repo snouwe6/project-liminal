@@ -40,13 +40,13 @@ class Machine:
     """Drives hang on USB, as on the laptop. The first one is started from, unless first is False:
     then the firmware decides, from what it remembers in the file firmware. maker: who the processor says it is from."""
 
-    def __init__(self, *drives, log, serial_login=False, firmware=None, first=True, maker=None):
+    def __init__(self, *drives, log, serial_login=False, firmware=None, first=True, maker=None, memory=3072):
         self.dir, self.drives = tempfile.mkdtemp(), drives
         self.log, self.seen, self.rest, self.at = open(log, "wb"), "", "", 0
         firmware = firmware or f"{self.dir}/vars"
         if not os.path.exists(firmware):
             subprocess.run(["cp", VARS, firmware], check=True)
-        cmd = ["qemu-system-x86_64", "-machine", "q35", "-m", "3072", "-smp", "2",
+        cmd = ["qemu-system-x86_64", "-machine", "q35", "-m", str(memory), "-smp", "2",
                "-device", "virtio-vga", "-display", "none", "-device", "qemu-xhci",
                "-drive", f"if=pflash,format=raw,readonly=on,file={OVMF}",
                "-drive", f"if=pflash,format=raw,file={firmware}",
