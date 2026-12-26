@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [{"Name": "Project Liminal"}],
+        "Category": "",
+        "Description": "Black glass, greys and white; the picture has the colour",
+        "Id": "org.liminal.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "Liminal"
+    },
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "X-Plasma-APIVersion": "2"
+}

@@ -23,6 +23,14 @@ Taken from others, with thanks:
     must come back when a shell fails (Sirca Shell), and how a desktop file claims the Meta
     key (Eidos). Ideas only, no code.
 
+  NIHIL, MIT, Copyright (c) poligle
+    The look of shell-v1/ and of the programs: black, greys and dots, red only to interrupt.
+    The volume made of lights and the sixteen colours of the terminal follow its own.
+
+  Darkly, GPL-2.0-or-later
+    The look of programs and window frames. build/darkly.sh builds it from its source, without
+    its effect inside KWin and with build/darkly-corners.patch.
+
   archiso, GPL-3.0-or-later
     iso/ follows its "baseline" profile.
 

@@ -1,0 +1,18 @@
+# Darkly, set to the notch's sizes. Its floating title bar needs an effect inside KWin that this
+# system leaves out: build/darkly.sh says why.
+[Common]
+CornerRadius=10
+FloatingTitlebar=false
+ShadowSize=ShadowLarge
+ShadowStrength=190
+
+[Style]
+AnimationsDuration=160
+WindowDragMode=WD_FULL
+MenuOpacity=100
+
+[Windeco]
+HideTitleBar=true
+FloatingTitlebar=false
+DrawHighlight=true
+OutlineEnabled=true

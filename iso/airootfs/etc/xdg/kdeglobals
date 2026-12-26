@@ -1,11 +1,19 @@
-# The dark colours, as the picture is dark.
+# One look for everything; what belongs to it is in look-and-feel/org.liminal.desktop.
 [KDE]
-LookAndFeelPackage=org.kde.breezedark.desktop
+LookAndFeelPackage=org.liminal.desktop
+widgetStyle=Darkly
 
 [General]
-ColorScheme=BreezeDark
+ColorScheme=Liminal
 TerminalApplication=kwi
 TerminalService=org.kde.kwi.desktop
+font=Onest,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Onest,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Onest,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Onest,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [Icons]
 Theme=breeze-dark
+
+[WM]
+activeFont=Onest,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1

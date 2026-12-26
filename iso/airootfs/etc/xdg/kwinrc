@@ -1,3 +1,7 @@
 # The keyboard that comes up when a finger, not a mouse, asks for one.
 [Wayland]
 InputMethod=/usr/share/applications/org.kde.plasma.keyboard.desktop
+
+[org.kde.kdecoration2]
+library=org.kde.darkly
+theme=Darkly

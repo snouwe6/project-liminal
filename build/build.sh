@@ -21,6 +21,7 @@ cp -r "$repo/wallpapers" "$share/"
 # only knows the first.
 cp "$repo/iso/airootfs/etc/pacman.conf" "$work/profile/pacman.conf"
 "$repo/build/quickshell.sh" "$work/built" "$work/profile/pacman.conf"
+"$repo/build/darkly.sh" "$work/built" "$work/profile/pacman.conf"
 [[ ! -e $work/built/liminal-build.db ]] ||
   sed -i "s|^# CachyOS, for|[liminal-build]\nSigLevel = Optional TrustAll\nServer = file://$work/built\n\n&|" "$work/profile/pacman.conf"
 mkarchiso -w "$work/work" -o "$work/done" "$work/profile"

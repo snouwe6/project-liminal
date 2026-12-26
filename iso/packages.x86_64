@@ -55,6 +55,11 @@ quickshell
 noto-fonts
 noto-fonts-emoji
 
+# one look for all programs: Darkly is ours to build (build/darkly.sh), the other two pass its colours on to GTK
+darkly
+breeze-gtk
+kde-gtk-config
+
 # programs: terminal, files, browser
 kwi
 dolphin

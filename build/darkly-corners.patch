@@ -1,0 +1,15 @@
+--- a/kdecoration/darklydecoration.cpp
++++ b/kdecoration/darklydecoration.cpp
+@@ -975,7 +975,11 @@
+     }
+ #endif
+ #if KDECORATION_VERSION >= KDECORATION_VERSION_CHECK(6, 6, 0)
+-    setBorderRadius(KDecoration3::BorderRadius(0, 0, bottomRightRadius, bottomLeftRadius));
++    // Without a title bar nothing else rounds the top of the window.
++    const bool roundTop = hideTitleBar() && !window()->isMaximized() && !isTopEdge() && m_internalSettings->roundedCorners();
++    setBorderRadius(KDecoration3::BorderRadius(roundTop && !isLeftEdge() ? m_scaledCornerRadius : 0,
++                                               roundTop && !isRightEdge() ? m_scaledCornerRadius : 0,
++                                               bottomRightRadius, bottomLeftRadius));
+ #endif
+     if (isMaximized() || !outlinesEnabled()) {
+ #if KDECORATION_VERSION >= KDECORATION_VERSION_CHECK(6, 6, 0)

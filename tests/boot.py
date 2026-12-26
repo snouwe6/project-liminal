@@ -1,6 +1,7 @@
 """Starts the ISO and checks the live system from its serial line: boot.py OUT
    The pictures in OUT show its screen: look at them, no check here sees what they look like."""
 import json, sys, time
+import look, pages
 from machine import Machine
 
 out, bad = sys.argv[1], 0
@@ -125,17 +126,21 @@ try:
         "systemd-run -q --user -M guest@ -u white /usr/lib/qt6/bin/qml /tmp/white.qml"); time.sleep(3)
     m.press_key("meta_l"); until("the launcher over white", lambda x: x.get("launcher") is True); time.sleep(0.6)
     m.photo(f"{out}/white.png")
-    white, glass, chosen = m.colours((100, 600), (780, 164), (780, 76))
+    white, glass, chosen = m.colours((100, 600), (780, 175), (780, 130))
     check("the window behind is white", white, (255, 255, 255))
     check("words on the glass", contrast((255, 255, 255), glass), lambda x: x >= 7)
     check("words on the chosen row", contrast((255, 255, 255), chosen), lambda x: x >= 4.5)
-    m.press_key("esc"); ask("systemctl --user -M guest@ stop white")
+    m.press_key("esc"); ask("systemctl --user -M guest@ stop white; pkill -x kwi"); time.sleep(1)
+    look.run(m, ask, check, lambda name: m.photo(f"{out}/{name}.png"))
+    pages.run(m, ask, shell, check, lambda name: m.photo(f"{out}/{name}.png"))
+    ask("pkill -x dolphin")
     check("volume keys have an owner", ask("busctl --user -M guest@ call org.kde.kglobalaccel /component/kmix org.kde.kglobalaccel.Component shortcutNames | grep -o increase_volume | head -1"), "increase_volume")
     print("memory of the shell:", ask("p=$(systemctl --user -M guest@ show -P MainPID liminal-shell); awk '/^Pss:/ {print int($2 / 1024)}' /proc/$p/smaps_rollup"), "MB")
     print("its processor time over 10 s at rest:", ask("p=$(systemctl --user -M guest@ show -P MainPID liminal-shell); t() { awk '{print $14 + $15}' /proc/$p/stat; }; a=$(t); sleep 10; echo $(( ($(t) - a) * 10 ))"), "ms")
     # (Qt asks the portal for a name the connection already has, which nothing here uses, and
-    # remarks that UPower started while it looked.)
-    check("complaints of the shell", ask("journalctl -b _SYSTEMD_USER_UNIT=liminal-shell.service --no-pager -o cat | grep -E 'WARN|ERROR' | grep -vE 'Failed to register with host portal|UPower. had owner' | sort -u | head -8"), "")
+    # remarks that UPower started while it looked. KPipeWire speaks of every picture of a window that
+    # ends, and there is no Bluetooth in this machine.)
+    check("complaints of the shell", ask("journalctl -b _SYSTEMD_USER_UNIT=liminal-shell.service --no-pager -o cat | grep -E 'WARN|ERROR' | grep -vE 'Failed to register with host portal|UPower. had owner|kpipewire_logging|org.bluez' | sort -u | head -8"), "")
     check("services of the guest that failed", ask("systemctl --user -M guest@ --failed --no-legend --plain"), "")
     check("services that failed since", ask("systemctl --failed --no-legend --plain"), "")
     print("memory in use:", ask("free -m | awk '/Mem/ {print $3}'"), "MB")
