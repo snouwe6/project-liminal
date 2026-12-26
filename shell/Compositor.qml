@@ -69,28 +69,41 @@ Singleton {
   }
 
   // ── Requests ───────────────────────────────────────────────────────────────
-  // One after another over one connection; the first refusal ends the list.
+  // One after another; the first refusal ends the list. Umbriel answers one request on a
+  // connection and closes it, so each gets its own.
   property var _queue: []
   property var _done: null
+  property bool _waiting: false // for an answer
 
   function _run(actions, done) {
     if (_done) return false;
     _queue = actions;
     _done = done || (() => {});
     patience.restart();
-    socket.connected = true;
+    _next();
     return true;
   }
   function _next() {
     if (!_queue.length) return _finish(true);
+    socket.connected = true;
+  }
+  function _send() {
     const [action, fields] = _queue.shift();
+    _waiting = true;
     socket.write(JSON.stringify(Object.assign({cmd: "action", action: action}, fields)) + "\n");
     socket.flush();
+  }
+  function _answered(ok) {
+    _waiting = false;
+    if (!ok) return _finish(false);
+    socket.connected = false;
+    Qt.callLater(() => { if (_done) _next(); });
   }
   function _finish(ok) {
     const done = _done;
     _done = null;
     _queue = [];
+    _waiting = false;
     patience.stop();
     socket.connected = false;
     if (done) done(ok);
@@ -99,9 +112,10 @@ Singleton {
     id: socket
     path: Quickshell.env("UMBRIEL_SOCKET")
         || Quickshell.env("XDG_RUNTIME_DIR") + "/umbriel-" + Quickshell.env("WAYLAND_DISPLAY") + ".sock"
-    onConnectedChanged: if (connected) root._next(); else if (root._done) root._finish(false)
-    onError: root._finish(false)
-    parser: SplitParser { onRead: line => JSON.parse(line).err ? root._finish(false) : root._next() }
+    onConnectedChanged: if (connected && root._done) root._send(); else if (root._waiting) root._finish(false)
+    // Not at once: Quickshell 0.3.2 still uses the socket after this signal, and closing it here ends the shell.
+    onError: { const done = root._done; Qt.callLater(() => { if (done && root._done === done) root._finish(false); }); }
+    parser: SplitParser { onRead: line => root._answered(!JSON.parse(line).err) }
   }
   Timer { id: patience; interval: 1500; onTriggered: root._finish(false) }
 
