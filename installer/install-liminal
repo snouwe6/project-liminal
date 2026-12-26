@@ -61,17 +61,24 @@ root_words() {
   fi
 }
 
-# xe: the newer graphics driver, the one the owner's laptop runs with. 46a8 is its chip.
-entry() { # what root_words said
-  local common="rw nowatchdog zswap.enabled=0"
-  local laptop="i915.force_probe=!46a8 xe.force_probe=46a8 quiet loglevel=3"
+# xe, the newer driver for Intel's graphics, for the one chip it was tried on: the owner's laptop.
+graphics_words() {
+  local at
+  for at in "${PCI:-/sys/bus/pci/devices}"/*; do
+    [[ $(cat "$at/vendor" "$at/device" 2>/dev/null) == $'0x8086\n0x46a8' ]] || continue
+    echo "i915.force_probe=!46a8 xe.force_probe=46a8"; return
+  done
+}
+
+entry() { # what root_words said, what graphics_words said
+  local common="rw nowatchdog zswap.enabled=0" quiet="${2:+$2 }quiet loglevel=3"
   cat <<M
 /Liminal
 comment: installed beside the others
 protocol: linux
 path: boot():/liminal/vmlinuz
 module_path: boot():/liminal/initramfs.img
-cmdline: $1 $common rootflags=subvol=@ $laptop
+cmdline: $1 $common rootflags=subvol=@ $quiet
 
 /Liminal, careful start
 comment: older graphics driver, the plain drive, shows what it does
@@ -85,15 +92,15 @@ comment: the earlier system; your files are the same
 protocol: linux
 path: boot():/liminal/before-vmlinuz
 module_path: boot():/liminal/before-initramfs.img
-cmdline: $1 $common rootflags=subvol=@before $laptop
+cmdline: $1 $common rootflags=subvol=@before $quiet
 M
 }
 
-# Adds the entry with root words $2 at the end of menu $1, so the others keep their place and the default.
+# Adds the entry with root words $2 and graphics words $3 at the end of menu $1, so the others keep their place and the default.
 add_entry() {
   grep -q '^/Liminal$' "$1" && return
   [[ -e $1.before-liminal ]] || cp "$1" "$1.before-liminal"
-  { cat "$1"; echo; echo; entry "$2"; } > "$1.new"
+  { cat "$1"; echo; echo; entry "$2" "${3:-}"; } > "$1.new"
   sync "$1.new"; mv "$1.new" "$1"
 }
 
@@ -209,7 +216,7 @@ M
   arch-chroot "$root" /etc/initcpio/post/boot-partition >>"$log"
   arch-chroot "$root" /usr/lib/liminal/before keep >>"$log"
   words=$(udevadm info -q property "$drive" | root_words "$part")
-  add_entry "$(menu_file "$root/efi")" "$words"
+  add_entry "$(menu_file "$root/efi")" "$words" "$(graphics_words)"
   [[ $words != immortal=* ]] || say "This drive hangs on a cable: pulled out by accident, the system waits for it."
   install -D -m 600 "$log" "$root/var/log/install-liminal.log"
   sync; umount -R /mnt

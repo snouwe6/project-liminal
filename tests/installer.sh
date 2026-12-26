@@ -28,7 +28,12 @@ waits="immortal=Maker_Disk_0123-0:0 root=/dev/mapper/system-part4 dont_del_part_
 is "a USB drive may be pulled out" "$(root_words /dev/sda4 <<<"$usb")" "$waits"
 is "a built-in drive starts plainly" "$(root_words /dev/nvme0n1p4 <<<$'ID_BUS=nvme\nID_SERIAL=x\nID_SERIAL_SHORT=x')" "$plain"
 is "so does one without a number of its own" "$(root_words /dev/sda4 <<<$'ID_BUS=usb\nID_SERIAL=Maker_Disk')" "$plain"
-add_entry "$work/limine/limine.conf" "$waits"
+chip() { rm -rf "$work/pci"; mkdir -p "$work/pci/0"; echo "0x$1" > "$work/pci/0/vendor"; echo "0x$2" > "$work/pci/0/device"; }
+chip 8086 46a8; is "the newer driver for the chip it was tried on" "$(PCI=$work/pci graphics_words)" "i915.force_probe=!46a8 xe.force_probe=46a8"
+chip 10de 2684; is "nothing for another chip" "$(PCI=$work/pci graphics_words)" ""
+is "nothing without one" "$(PCI=$work/none graphics_words)" ""
+add_entry "$work/limine/limine.conf" "$waits" "xe.force_probe=46a8"
+is "the graphics words, not in the careful start" "$(grep -c "xe.force_probe=46a8" "$work/limine/limine.conf")" 2
 is "the normal start and the earlier system wait" "$(grep -c "^cmdline: $waits " "$work/limine/limine.conf")" 2
 is "the careful start does not" "$(grep -A7 'careful start$' "$work/limine/limine.conf" | grep -c "^cmdline: $plain ")" 1
 is "old menu kept in front" "$(head -c "$(stat -c %s "$work/before")" "$work/limine/limine.conf")" "$(cat "$work/before")"
