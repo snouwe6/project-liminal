@@ -15,6 +15,8 @@ is "an earlier Liminal" "$(drive "$(part sda4 171898638336 btrfs liminal $apple)
 is "not when in use" "$(drive "$(part sda4 171898638336 apfs "" $apple '"/mnt"')" | targets)" ""
 is "not when too small" "$(drive "$(part sda4 9000000000 apfs "" $apple)" | targets)" ""
 is "not another Linux" "$(drive "$(part sda4 171898638336 btrfs home $linux)" | targets)" ""
+# The lists above are written by hand; this is what lsblk itself says, on any computer with a drive.
+is "lsblk hangs partitions under their drive" "$(drives | jq '[.blockdevices[] | select(.type == "part")] | length')" 0
 is "its boot partition" "$(drive "$(part sda4 171898638336 apfs "" $apple)" | boot_partition /dev/sda)" "/dev/sda1"
 
 # The menu.

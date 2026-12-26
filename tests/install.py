@@ -1,17 +1,32 @@
 """Answers the installer's questions, then signs in to the installed system.
    install.py install|start ISO-OR-- DISK FOLDER-FOR-LOGS"""
-import sys, time
+import re, sys, time
 from machine import Machine
+
+SEES = "lsblk -b -o PATH,TYPE,SIZE,FSTYPE,LABEL,PARTTYPE,MODEL,MOUNTPOINTS"
+
+
+def why(m):
+    """The installer stopped: print what the machine sees, at once and after its drives settled."""
+    m.expect("~]#", 20)
+    for ask in (SEES, "cat /proc/uptime /proc/partitions", "udevadm settle; " + SEES,
+                "dmesg | grep -E 'sd[a-z]|usb-storage|usb [0-9]' | tail -40", "lsblk -J -b -o PATH,TYPE,SIZE,PARTTYPE,MOUNTPOINTS | tr -d ' \\n'"):
+        m.say(ask + "; echo en''d")
+        print(m.expect(r"(?s)(.*?)\nend", 30).group(1))
+    raise SystemExit("BAD  the installer stopped")
+
 
 step, iso, disk, out = sys.argv[1:]
 if step == "install":
     m = Machine(iso, disk, log=f"{out}/install.log", serial_login=True)
     try:
-        m.expect(r"Where to\?", 240)
+        if "Stopped" in m.expect(r"Where to\?|Stopped:.*", 240).group(0):
+            why(m)
         choices = m.expect(r"(?s)gone\.(.*)Number", 60).group(1)
         lines = [x.strip() for x in choices.splitlines() if x.strip()]
         print("offered:", lines)
-        assert len(lines) == 1 and "/dev/sdb4" in lines[0] and "Apple" in lines[0], "BAD  wrong choices"
+        # Which of the two drives is sda changes from start to start.
+        assert len(lines) == 1 and re.search(r"/dev/sd[ab]4 +26 GB", lines[0]) and "Apple" in lines[0], "BAD  wrong choices"
         m.photo(f"{out}/installer.png")
         m.say("1")
         m.expect("Your name", 30); m.say("Tester")          # refused: capital letter

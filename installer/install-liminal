@@ -14,7 +14,8 @@ stop() { say "\n\e[1mStopped:\e[0m $*"; exit 1; }
 gb() { echo "$((($1 + 500000000) / 1000000000)) GB"; }
 
 # ── What may be written ──────────────────────────────────────────────────────────────
-drives() { lsblk -J -b -o PATH,TYPE,SIZE,FSTYPE,LABEL,PARTTYPE,MODEL,MOUNTPOINTS; }
+# --tree: without it lsblk lists partitions beside their drive instead of under it.
+drives() { lsblk -J -b --tree -o PATH,TYPE,SIZE,FSTYPE,LABEL,PARTTYPE,MODEL,MOUNTPOINTS; }
 
 # Reads drives, prints "partition drive bytes model what" for each one we may erase:
 # an Apple partition or an earlier Liminal, not in use, on a drive with a boot partition.
